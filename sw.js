@@ -1,4 +1,4 @@
-const C='stats-v19';
+const C='stats-v37';
 const F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   // Cache each file on its own so one missing file can't break offline mode
@@ -15,7 +15,7 @@ self.addEventListener('fetch',e=>{
     const key=isPage?'index.html':e.request;
     const hit=await c.match(key,{ignoreSearch:true});
     // Refresh the saved copy in the background when online
-    const net=fetch(e.request).then(r=>{if(r&&(r.ok||r.type==='opaque'))c.put(key,r.clone());return r}).catch(()=>null);
+    const net=fetch(e.request.url.startsWith(self.location.origin)?new Request(e.request,{cache:'no-store'}):e.request).then(r=>{if(r&&(r.ok||r.type==='opaque'))c.put(key,r.clone());return r}).catch(()=>null);
     if(hit){e.waitUntil(net);return hit}
     const r=await net;
     return r||(isPage?c.match('./'):Response.error());
