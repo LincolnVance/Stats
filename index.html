@@ -321,13 +321,13 @@ function recentKeys(n){return Object.keys(S.days).filter(k=>daysAgo(k)<n)}
 function bars(){const keys14=recentKeys(14),first=S.meas[0],last=S.meas[S.meas.length-1],o={};
   for(const m in MUS){let sets=0;keys14.forEach(k=>sets+=(S.days[k].sets||{})[m]||0);
     const g=first&&last?(last[MUS[m]]||0)-(first[MUS[m]]||0):0;
-    o[m]=clamp(10+Math.max(0,g)*30+Math.min(sets,30)*1.5)}
+    o[m]=clamp(Math.max(0,g)*30+Math.min(sets,30)*1.5)}
   const t=targets(),k7=recentKeys(7);let h=0;k7.forEach(k=>{const d=S.days[k];h+=Math.min(d.kcal/t.kcal,1)*40+Math.min(d.p/t.p,1)*40+Math.min(d.water/3,1)*20});
   const span=Math.min(7,daysAgo(S.start)+1);o.health=clamp(h/span);
-  let st=0;keys14.forEach(k=>{const d=S.days[k];if(d.trained)st+=8;if(Object.keys(d.mob||{}).length>=MOB.length)st+=5});o.stamina=clamp(10+st);
+  let st=0;keys14.forEach(k=>{const d=S.days[k];if(d.trained)st+=8;if(Object.keys(d.mob||{}).length>=MOB.length)st+=5});o.stamina=clamp(st);
   const sl=k7.map(k=>S.days[k].sleep).filter(x=>x!=null);o.sleep=sl.length?clamp(sl.reduce((a,b)=>a+b,0)/sl.length/8*100):0;
   let mob=0;keys14.forEach(k=>{if(Object.keys(S.days[k].mob||{}).length>=Math.min(8,MOB.length))mob++});
-  o.flexibility=clamp(10+mob*4+Object.values(S.flex).reduce((a,b)=>a+b,0)*4);
+  o.flexibility=clamp(mob*4+Object.values(S.flex).reduce((a,b)=>a+b,0)*4);
   const en=k7.map(k=>S.days[k].energy).filter(x=>x);o.energy=en.length?clamp(en.reduce((a,b)=>a+b,0)/en.length*20):0;
   const w0=S.weights[0].w;o.weight=clamp((curW()-w0)/Math.max(1,S.prof.goal-w0)*100);return o}
 const mkCol=(en,fl,he,st,sl,we,up,lo)=>({energy:en,flexibility:fl,health:he,stamina:st,sleep:sl,weight:we,traps:up,chest:up,arms:up,forearms:up,thighs:lo,calves:lo,glutes:lo});
