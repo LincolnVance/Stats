@@ -252,7 +252,7 @@ const FLEX=[{n:'Toe touch',l:['Fingertips to knees','Fingertips to shins','Touch
 const HERO=['That\'s how it starts. Every rep counts.','Stronger than yesterday. Literally, the numbers say so.','Nobody saw that set. Your body did.','Fighters are built on days like this.','Quiet work, loud results.','You showed up. That\'s the whole secret.','The version of you in your head just got a little closer.','Consistency is your superpower. Keep stacking.','Bad day or good day, you trained. That\'s rare.','Mission complete. Refuel and recover.'];
 const RLINE=['','Small, but you fight back now.','People are starting to notice.','Built different. Keep going.','Discipline looks good on you.','You became the character.'];
 const ELAB=['','Dead','Low','OK','Good','Charged'];
-const TIPS={low:['Short sleep today: one set less on everything, quality over quantity.','Get daylight on your face within 30 min of waking, even 10 min outside.','Caffeine is fine early, but none in the last 8 hours before you plan to sleep.','Eat meal 1 on time. Low fuel on low sleep feels twice as bad.'],
+const TIPS={low:['Short sleep today: one set less on everything, quality over quantity. No sleep at all? Skip training, do mobility, and nap if you can.','Get daylight on your face within 30 min of waking, even 10 min outside.','Caffeine is fine early, but none in the last 8 hours before you plan to sleep.','Eat meal 1 on time. Low fuel on low sleep feels twice as bad.'],
 drained:['Drink a full bottle of water right now.','Eat something with protein and carbs (eggs + toast, or a PB sandwich).','10-minute walk outside. It wakes your brain up faster than coffee.','Cold water on your face and wrists for 30 seconds.'],
 good:['Train while the energy is there. Hit every set today.','Get outside for some daylight. It keeps your sleep on track tonight.','Keep water going: 3 bottles by the end of the day.','Eat on time. Steady energy comes from steady food.']};
 const WIND=['Phone on low brightness, 30 min before bed','No caffeine after the afternoon','Room dark and cool','Same lights-out time as last night (ish)','Lie down even if not tired'];
@@ -296,7 +296,7 @@ const FOOD=[['Mac and cheese (boxed, 1 bowl)',800,25],['Mac and cheese (baked, 1
 ['Steak (8 oz) with potato',900,60],['Chicken breast with rice',600,50],['Salmon with rice',650,40],['Salad with chicken',450,35],
 ['Greek yogurt (cup)',150,15],['Protein bar',220,20],['Protein shake (scoop + milk)',300,35],['Whole milk (glass)',150,8],['Chocolate milk (glass)',210,8],['Banana',105,1],['Apple',95,0],
 ['Peanut butter (2 tbsp)',190,8],['Trail mix (1/2 cup)',350,9],['Chips (bag)',280,3],['Cookies (3)',250,3],['Ice cream (1 cup)',280,5],['Donut',300,4],['Chocolate bar',230,3],
-['Soda (can)',150,0],['Juice (glass)',120,1],['Coffee with milk and sugar',100,3],['Energy drink (can)',110,0]].map(([n,k,p])=>({n,k,p}));
+['Soda (can)',150,0],['Juice (glass)',120,1],['Coffee with milk and sugar',100,3],['Hot cocoa (whole milk)',250,9],['Hot cocoa (2% milk)',220,9],['Hot cocoa (water)',120,2],['Energy drink (can)',110,0]].map(([n,k,p])=>({n,k,p}));
 let fq='',fsel=null;
 const allFoods=()=>[...(S.custom||[]).map(f=>({...f,mine:1})),...FOOD];
 function logFood(f,m){sfx('food');const d=D(curKey()),k=Math.round(f.k*m),p=Math.round(f.p*m),n=f.n+(m<1?' (half)':m>1?' (big)':'');
@@ -374,7 +374,7 @@ function status(){const d=D(curKey()),t=targets(),b=bars(),cu=catchUp(),hrs=d.wa
   let g=0;if(f&&S.meas.length>1){const ks=MEAS.map(x=>x[0]);g=ks.reduce((a,k)=>a+Math.max(0,(l[k]||0)-(f[k]||0)),0)/ks.length}
   const PH=['Skinny','Lean','Building','Athletic','Strong'];let pi=pct<0.15?0:pct<0.4?1:pct<0.7?2:pct<1?3:4;if(g>=1&&pi<4)pi++;const ph=PH[pi];
   const fuel=!d.wake?(d.kcal?'Eating':'–'):cu&&cu.gap>=400?'Underfed':d.kcal>=t.kcal?'Fed':'On track';
-  if(d.sleep!=null&&d.sleep<6)why.push('low sleep');if(d.energy&&d.energy<=2)why.push('low energy');if(cu&&cu.gap>=400)why.push('behind on food');if(hrs>=6&&d.water<1)why.push('no water yet');
+  if(d.sleep!=null&&d.sleep<6)why.push(d.sleep===0?'no sleep':'low sleep');if(d.energy&&d.energy<=2)why.push('low energy');if(cu&&cu.gap>=400)why.push('behind on food');if(hrs>=6&&d.water<1)why.push('no water yet');
   const ok=!!(d.wake||d.kcal)&&why.length===0;return{tired,ph,fuel,ok,why,known:!!(d.wake||d.kcal||d.energy)}}
 function weekReport(){const k7=recentKeys(7),t=targets(),c=f=>k7.filter(k=>f(S.days[k])).length;
   const wk=c(d=>d.trained),cal=c(d=>d.kcal>=t.kcal*0.95),pr=c(d=>d.p>=t.p*0.95),sl=k7.map(k=>S.days[k].sleep).filter(x=>x!=null),en=k7.map(k=>S.days[k].energy).filter(x=>x);
@@ -443,7 +443,7 @@ $('boost').onclick=e=>{const b=e.target.closest('[data-en]');if(!b)return;D(curK
 let rf='All';
 function fmtDur(ms){const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+'h '+pad(m%60)+'m':m+'m'}
 function rMeal(){const k=curKey(),d=D(k),el=$('mealCard');
-  if(!d.wake){el.innerHTML=`<div class="dim">Just woke up? Tap it and your meal times start from now.</div><div class="dim" style="margin:10px 0 6px">How many hours did you sleep?</div><div class="chips">${[3,4,5,6,7,8,9,10].map(h=>`<button class="sm" data-sl="${h}">${h}h</button>`).join('')}</div><div class="dim" style="margin:4px 0 6px">How do you feel?</div><div class="chips">${[1,2,3,4,5].map(n=>`<button class="sm" data-we="${n}">${n} ${ELAB[n]}</button>`).join('')}</div><button class="pri" id="up" style="width:100%">I'm up</button>`;return}
+  if(!d.wake){el.innerHTML=`<div class="dim">Just woke up? Tap it and your meal times start from now.</div><div class="dim" style="margin:10px 0 6px">How many hours did you sleep?</div><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10].map(h=>`<button class="sm" data-sl="${h}">${h?h+'h':'None'}</button>`).join('')}</div><div class="dim" style="margin:4px 0 6px">How do you feel?</div><div class="chips">${[1,2,3,4,5].map(n=>`<button class="sm" data-we="${n}">${n} ${ELAB[n]}</button>`).join('')}</div><button class="pri" id="up" style="width:100%">I'm up</button>`;return}
   const i=Math.max(0,d.meals.filter(m=>!m.snack).length-(d.base||0)),sl=slots(),pl=`<div class="dim" style="font-size:13px">Plan: ${PLANS[S.plan.st].n} · step ${S.plan.st+1} of 4</div>`;
   const ramp=rampReady()?`<div style="margin-top:12px;padding-top:10px;border-top:2px solid var(--ink)"><b>Ready for the next step?</b> You hit your calories most days for 2 weeks. Next: <b>${PLANS[S.plan.st+1].n}</b>.<div class="row" style="margin-top:8px"><button class="pri sm" data-ramp="1">Level up my eating</button><button class="sm" data-ramp="0">Not yet</button></div></div>`:'';
   if(i>=sl.length){el.innerHTML=`${pl}<div class="big" style="font-size:34px">All eaten</div><div class="dim">Under target? Grab a snack or a glass of whole milk.</div><button class="sm" id="newday" style="margin-top:10px">Start a new day (just woke up)</button>${ramp}`;return}
