@@ -571,12 +571,14 @@ const JRN=[[1,'Day 1','You feel like shit. Tired, sore, eating feels like a chor
 [30,'Day 30','+2 to 4 lb. Shirts fit tighter. Stairs and jumps feel lighter. Mood way up.'],
 [60,'Day 60','People notice. Fuller shoulders, arms and legs. Old sets are your warm-up.'],
 [90,'Day 90','A different body. Stronger, springier, quicker. Feeling super is just normal now.']];
-function consDays(){const t=targets();return Object.keys(S.days).filter(k=>{const d=S.days[k];return d.trained||d.kcal>=t.kcal*0.8}).length}
-function rFeel(){const n=Math.max(1,consDays()),ci=JRN.reduce((a,m,i)=>n>=m[0]?i:a,0),nx=JRN[ci+1];
+function dayParts(d){const t=targets();return{food:!!d&&d.kcal>=t.kcal*0.8,move:!!d&&(!!d.trained||Object.keys(d.mob||{}).length>=Math.ceil(MOB.length/2))}}
+function consDays(){return Object.keys(S.days).filter(k=>{const x=dayParts(S.days[k]);return x.food&&x.move}).length}
+function rFeel(){const tp=dayParts(S.days[curKey()]),done=tp.food&&tp.move,n=Math.max(1,consDays()+(done?0:1)),ci=JRN.reduce((a,m,i)=>n>=m[0]?i:a,0),nx=JRN[ci+1];
   $('feel').innerHTML=`<div class="row" style="align-items:flex-end"><span class="big" style="font-size:40px;line-height:1">DAY ${n}</span><span class="dim" style="font-size:14px;margin-left:8px">of sticking to the plan</span></div>
-  ${nx?`<div class="meter" style="margin:8px 0 2px"><i style="width:${clamp((n-JRN[ci][0])/(nx[0]-JRN[ci][0])*100)}%"></i></div><div class="dim" style="font-size:13px">${nx[0]-n} more good day${nx[0]-n>1?'s':''} to ${nx[1]}</div>`:'<div class="dim" style="font-size:13px;margin-top:6px">You made it. Keep stacking days.</div>'}
-  <div style="margin-top:10px">${JRN.map((m,i)=>`<div style="display:flex;gap:10px;padding:6px 0;border-top:1.5px solid var(--line);${i>ci?'':i<ci?'opacity:.55':''}"><b style="width:62px;flex:none;font-family:var(--px);font-weight:400;font-size:18px;${i===ci?'color:var(--hl)':''}">${m[1]}</b><span style="font-size:13px;line-height:1.3">${i===ci?'<b style="color:var(--hl)">YOU ARE HERE. </b>':''}${m[2]}</span></div>`).join('')}</div>
-  <div class="dim" style="font-size:12px;margin-top:4px">A good day = you trained or ate most of your calories. Missed days don't reset you.</div>`}
+  <div style="font-size:14px;margin-top:6px">${done?`<b style="color:var(--ok)">✓ Day ${n} locked in.</b>`:`Today: ${tp.food?'✓':'✗'} Food · ${tp.move?'✓':'✗'} Workout`}</div>
+  ${nx?(g=>`<div class="meter" style="margin:8px 0 2px"><i style="width:${clamp((g-JRN[ci][0]+1)/(nx[0]-JRN[ci][0]+1)*100)}%"></i></div><div class="dim" style="font-size:13px">${nx[0]-g} more good day${nx[0]-g>1?'s':''} to ${nx[1]}</div>`)(consDays()):'<div class="dim" style="font-size:13px;margin-top:6px">You made it. Keep stacking days.</div>'}
+  <div style="margin-top:10px">${JRN.map((m,i)=>`<div style="display:flex;gap:10px;padding:5px 0;border-top:1.5px solid var(--line);${i>ci?'':i<ci?'opacity:.55':''}"><b style="width:62px;flex:none;font-family:var(--px);font-weight:400;font-size:18px;${i===ci?'color:var(--hl)':''}">${m[1]}</b><span style="font-size:13px;line-height:1.3">${i===ci?'<b style="color:var(--hl)">YOU ARE HERE. </b>':''}${m[2]}</span></div>`).join('')}</div>
+  <div class="dim" style="font-size:12px;margin-top:4px">Counts when you eat enough <b>and</b> train (stretch on rest days). Misses don't reset you.</div>`}
 function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs','calves','glutes'];
   const avg=(body.reduce((a,m)=>a+b[m],0)/7+b.stamina+b.weight+b.flexibility+b.agility)/5;
   let ri=0;RANKS.forEach((r,i)=>{if(avg>=r[0])ri=i});rStatus(ri,avg);
