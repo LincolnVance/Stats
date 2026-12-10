@@ -413,7 +413,6 @@ const R=[
 {n:'Tuna melt',$:1.8,e:1,c:'Easy',k:600,p:40,t:10,b:0,i:['bread','tuna','cheese','mayo'],s:['Mix a can of tuna with a spoon of mayo, salt and pepper.','Spread on bread, top with cheese, close the sandwich.','Pan-fry in a little butter, 3 min each side, until the cheese melts.']},
 {n:'Spam fried rice',$:2,e:1,c:'Easy',k:750,p:25,t:12,b:0,i:['spam','rice','eggs','soy sauce'],s:['Dice 1/3 can of Spam, fry until crispy.','Push aside, scramble 2 eggs.','Add cold rice and soy sauce, fry 3-4 min.']},
 {n:'Garlic butter noodles + egg',$:0.9,e:1,c:'Easy',k:700,p:22,t:12,b:0,i:['pasta','butter','garlic','eggs'],s:['Boil pasta, save a splash of the water.','Melt butter with garlic (or garlic powder), toss with pasta and the splash of water.','Top with a fried egg. Parmesan or chili flakes if you have them.']},
-{n:'Cheesy eggs on toast',$:1,e:1,c:'Easy',k:500,p:28,t:6,b:0,i:['eggs','bread','cheese'],s:['Scramble 3 eggs low and slow.','Stir in cheese at the end.','Pile on 2 slices of buttered toast.']},
 {n:'Rice, beans and a fried egg',$:1,e:1,c:'Easy',k:700,p:28,t:10,b:0,i:['rice','beans','eggs'],s:['Heat rice and a can of beans with salt, cumin or garlic powder.','Fry an egg on top.','Salsa or hot sauce if you have it.']},
 {n:'PB banana sandwich + whole milk',e:1,$:1,c:'No blender',k:650,p:24,t:3,b:0,sh:1,i:['bread','peanut butter','banana','milk'],s:['2 slices of bread, a thick layer of peanut butter, sliced banana, honey if you have it.','Big glass of whole milk on the side.']},
 {n:'2 PB&Js + glass of milk',e:1,$:1.5,c:'No blender',k:950,p:36,t:3,b:0,sh:1,i:['bread','peanut butter','jelly','milk'],s:['Make 2 sandwiches with a thick layer of peanut butter.','Big glass of whole milk. Cheapest 950 calories you can get.']},
@@ -541,8 +540,9 @@ function status(){const d=D(curKey()),t=targets(),b=bars(),cu=catchUp(),hrs=d.wa
   const g2=good.length?good:['things'],okLine=cap(list(g2))+(g2.length>1?' are':' is')+' on track';
   const why2=lvl==='good'?(why.length?okLine+', but '+list(why)+'.':okLine+'.'):lvl==='okay'?(why.length?'Not bad. Mostly '+list(why)+'.':'Not bad.'):(why.length?'Mostly: '+list(why)+'.':'Take it easy today.');
   const known=!!(d.wake||d.kcal||d.energy)&&lvl!=null;return{tired,ph,fuel,lvl,ok:lvl==='good',why2,known}}
+function fmtH(h){return (Math.round(h*2)/2).toString().replace(/\.0$/,'')+'h'}
 function weekReport(){const k7=recentKeys(7),t=targets(),c=f=>k7.filter(k=>f(S.days[k])).length;
-  const wk=c(d=>d.trained),cal=c(d=>d.kcal>=t.kcal*0.95),pr=c(d=>d.p>=t.p*0.95),sl=k7.map(k=>S.days[k].sleep).filter(x=>x!=null),en=k7.map(k=>S.days[k].energy).filter(x=>x);
+  const wk=c(d=>d.trained),cal=c(d=>d.kcal>=t.kcal*0.8),pr=c(d=>d.p>=t.p*0.95),sl=k7.map(k=>S.days[k].sleep).filter(x=>x!=null),en=k7.map(k=>S.days[k].energy).filter(x=>x);
   const avgS=sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:0,avgE=en.length?en.reduce((a,b)=>a+b,0)/en.length:0;
   const old=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7)||S.weights[0],dw=curW()-old.w;
   const sc=[[wk/4,'Training: aim for all 4 days (A, B, C, D) this week.'],[cal/7,'Food: you missed calories most days. A PB sandwich and whole milk is the cheapest fix.'],[pr/7,'Protein: add eggs, tuna, chicken or Greek yogurt to more meals.'],[avgS/8,'Sleep: protect 7+ hours. The wind-down checklist in Me helps.']].sort((a,b)=>a[0]-b[0]);
@@ -613,8 +613,11 @@ function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs
   $('wins').innerHTML=W.length?W.slice(0,4).map(x=>`<div class="win">★ ${x}</div>`).join(''):'<p class="dim" style="margin:0">Your wins show up here as you go.</p>';
   /* week */
   const wr=weekReport();
-  $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small>/4</small></b><span>workouts</span></div><div><b>${wr.cal}<small>/7</small></b><span>days you ate enough</span></div>
-  <div><b>${wr.avgS?wr.avgS.toFixed(1):'–'}<small>${wr.avgS?' h':''}</small></b><span>average sleep</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>weight change</span></div></div>`;
+  const k7=recentKeys(7),nd=Math.max(1,k7.length),ls=(()=>{const k=[...k7].sort().reverse().find(k=>S.days[k].sleep!=null);return k?S.days[k].sleep:null})(),nN=k7.filter(k=>S.days[k].sleep!=null).length;
+  const oldW=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7),wLbl=oldW?'weight this week':'weight since you started';
+  $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small> of 4</small></b><span>workouts</span></div>${(()=>{const ck=curKey(),pastDays=k7.filter(k=>k!==ck).length,td=S.days[ck],pct=td?Math.min(100,Math.round(td.kcal/targets().kcal*100)):0;
+    return !wr.cal&&!pastDays?`<div><b>${pct}<small>%</small></b><span>of today's food eaten</span></div>`:`<div><b>${wr.cal}<small> day${wr.cal===1?'':'s'}</small></b><span>you ate enough</span></div>`})()}
+  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night':'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
   /* rank up */
   const LV=S.levels||[],lv=LV[LV.length-1];$('levels').innerHTML=lv?`<div class="row"><b>LV ${lv.to+1} · ${RANKS[lv.to][1]}</b><span class="sp"></span><span class="dim" style="font-size:14px">${new Date(lv.d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'})}</span></div>`:'<div class="row"><span class="dim">Level-ups</span><span class="sp"></span><span>None yet. Keep showing up.</span></div>';
 }
