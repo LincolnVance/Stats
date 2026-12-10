@@ -1,4 +1,4 @@
-const C='stats-v42';
+const C='stats-v44';
 const F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   // Cache each file on its own so one missing file can't break offline mode
