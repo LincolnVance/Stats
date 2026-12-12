@@ -142,7 +142,7 @@ button:disabled{opacity:.35}#tnote{padding:10px 14px;font-size:14px}.seg button{
   <section class="sec" data-sec="now"><div class="card timer" id="mealCard"></div>
   <div class="card" id="catch" hidden style="border-color:var(--hl)"></div>
   <div class="card" id="todayFood"></div>
-  <button id="pickBtn" style="width:100%">Don't know what to eat? Pick for me</button>
+  <button id="pickBtn" style="width:100%">What should I eat? (hits my numbers)</button>
   <div class="card" id="pick" hidden></div></section>
   <section class="sec" data-sec="log" hidden><div class="card" id="ateCard"></div><div class="card" id="logCard"><input id="fq" type="search" placeholder="Search: mac and cheese, pizza, burrito" autocomplete="off" aria-label="Search foods"><div class="chips" id="drinkRow" style="margin-top:8px"><button class="chip" data-drinks="1">Drinks</button></div>
   <div class="chips" id="recent"></div><div id="fres"></div>
@@ -240,7 +240,7 @@ if(!S.start){S.start=dkey(now());S.weights.push({d:S.start,w:S.prof.w});save()}
 const curKey=()=>{if(S.cur&&S.days[S.cur]&&S.days[S.cur].wake&&now()-S.days[S.cur].wake<20*3600e3)return S.cur;return dkey(now())};
 const D=k=>S.days[k]||(S.days[k]={kcal:0,p:0,water:0,meals:[],trained:null,mob:{},wind:{},sleep:null,wake:null,sets:{}});
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
-const daysAgo=k=>(new Date(dkey(now())+'T00:00')-new Date(k+'T00:00'))/864e5;
+const daysAgo=k=>(new Date(dkey(now())+'T00:00')-new Date(String(k).slice(0,10)+'T00:00'))/864e5;
 
 /* ---------- body maths ---------- */
 const curW=()=>S.weights.length?S.weights[S.weights.length-1].w:S.prof.w;
@@ -404,7 +404,7 @@ const R=[
 {n:'Breakfast burrito',$:2,c:'Mexican',k:800,p:40,t:15,b:1,i:['eggs','tortillas','potatoes','cheese','sausage'],s:['Fry diced potatoes (or frozen hash browns) and sausage.','Scramble 3 eggs in, add cheese.','Roll in a big tortilla with salsa. Wrap extras in foil and freeze.']},
 {n:'Arroz con pollo',$:2.5,c:'Cuban',k:800,p:45,t:45,b:1,i:['chicken','rice','onion','tomato','frozen veg'],s:['Brown chicken pieces, remove.','Fry onion, peppers, garlic; add rice, tomato sauce, cumin, and 2x water/stock.','Put chicken back, cover, low heat 25 min. Add peas last 5 min.']},
 {n:'Korean beef bowl',$:3,c:'Asian',k:850,p:45,t:15,b:0,i:['ground beef','rice','soy sauce','eggs','garlic'],s:['Brown beef with garlic.','Add soy sauce, brown sugar, gochujang or chili flakes.','Over rice with a fried egg on top.']},
-{n:'Tuna mayo rice bowl',e:1,$:1.5,c:'Asian',k:650,p:40,t:5,b:0,i:['tuna','rice','mayo','soy sauce'],s:['Mix a can of tuna with mayo and a little soy sauce.','Pile on hot rice. Seaweed or hot sauce if you have it. Done in 5.']},
+{n:'Tuna mayo rice bowl',e:1,$:1.5,c:'Asian',k:650,p:34,t:5,b:0,i:['tuna','rice','mayo','soy sauce'],s:['Mix a can of tuna with mayo and a little soy sauce.','Pile on hot rice. Seaweed or hot sauce if you have it. Done in 5.']},
 {n:'Loaded ramen',e:1,$:1.5,c:'Asian',k:700,p:38,t:10,b:0,i:['ramen','eggs','chicken','frozen veg'],s:['Cook instant ramen with frozen veg.','Crack 2 eggs in for the last 2 min.','Add leftover chicken. Use half the seasoning packet.']},
 {n:'Garlic shrimp & rice',$:4.5,c:'Cuban',k:700,p:40,t:15,b:0,i:['shrimp','rice','garlic','butter','lime'],s:['Lots of garlic in butter/oil, low heat 2 min.','Add shrimp, salt, chili flakes, 3-4 min.','Squeeze lime, serve over rice.']},
 {n:'PB banana overnight oats',$:1,sh:1,c:'No blender',k:750,p:30,t:5,b:1,i:['oats','milk','peanut butter','banana'],s:['1 cup oats + 1.5 cups milk + 2 tbsp peanut butter + sliced banana + honey.','Fridge overnight. Make 3 jars at once.']},
@@ -422,8 +422,8 @@ const R=[
 {n:'Mango lassi shake',bl:1,$:2.5,c:'Shake',k:700,p:30,t:3,b:0,sh:1,i:['yogurt','milk','mango','oats'],s:['Blend: 1 cup Greek yogurt, 1 cup milk, 1 cup frozen mango, 1/3 cup oats, honey.']}];
 const SNACK=[['Peanut butter, 2 tbsp','190 kcal · 8 g'],['Handful of nuts','200 kcal · 6 g'],['Whole milk, 1 glass','150 kcal · 8 g'],['2 boiled eggs','140 kcal · 12 g'],['Banana + PB','300 kcal · 9 g'],['Avocado on toast','350 kcal · 9 g'],['Greek yogurt + honey','250 kcal · 18 g'],['Cheese + crackers','300 kcal · 12 g'],['Beef jerky','160 kcal · 15 g'],['Trail mix, 1/2 cup','350 kcal · 9 g']];
 
-const FOOD=[['Mac and cheese (boxed, 1 bowl)',800,25],['Mac and cheese (baked, 1 plate)',900,35],['Pizza slice (cheese, big)',300,12],['Pizza slice (pepperoni, big)',330,14],
-['Cheeseburger',550,30],['Double cheeseburger',800,45],['Fries (medium)',380,4],['Fried chicken (2 pieces)',600,40],['Chicken tenders (4)',500,35],['Chicken wings (8)',700,55],
+const FOOD=[['Mac and cheese (boxed, big bowl ~2 cups)',700,20],['Mac and cheese (baked, 1 plate)',900,35],['Pizza slice (cheese, big)',300,12],['Pizza slice (pepperoni, big)',330,14],
+['Cheeseburger',550,30],['Double cheeseburger',800,45],['Fries (medium)',350,4],['Fried chicken (2 pieces)',600,40],['Chicken tenders (4)',500,35],['Chicken wings (8)',700,55],
 ['Chicken burrito (big)',1000,50],['Beef and bean burrito',900,40],['Tacos (3, beef)',600,30],['Chicken quesadilla',750,45],['Nachos with cheese',800,20],['Enchiladas (3)',750,35],['Tamales (2)',550,18],
 ['Rice and beans (plate)',600,20],['Cuban sandwich',750,40],['Ropa vieja with rice',750,45],['Arroz con pollo (plate)',800,45],['Maduros (fried plantains, side)',300,2],['Empanada (beef)',300,12],
 ['Shrimp boil (plate)',800,45],['Fried catfish',600,35],['Fried fish and fries',900,35],['Gumbo (bowl)',500,25],['Jambalaya (bowl)',600,30],['Cornbread (1 piece)',200,4],['Mashed potatoes (side)',250,4],['Biscuits (2)',400,8],['Chili (bowl)',500,30],
@@ -435,11 +435,11 @@ const FOOD=[['Mac and cheese (boxed, 1 bowl)',800,25],['Mac and cheese (baked, 1
 ['Steak (8 oz) with potato',900,60],['Chicken breast with rice',600,50],['Salmon with rice',650,40],['Salad with chicken',450,35],
 ['Greek yogurt (cup)',150,15],['Protein bar',220,20],['Protein shake (scoop + milk)',300,35,1],['Whole milk (glass)',150,8,1],['Chocolate milk (glass)',210,8,1],['Banana',105,1],['Apple',95,0],
 ['Peanut butter (2 tbsp)',190,8],['Trail mix (1/2 cup)',350,9],['Chips (bag)',280,3],['Cookies (3)',250,3],['Ice cream (1 cup)',280,5],['Donut',300,4],['Chocolate bar',230,3],
-['Rice (1 cup cooked)',205,4],['Bread (1 slice)',80,3],['Toast with butter (2 slices)',250,6],['Fried eggs (2)',180,12],['Flour tortilla (big)',300,8],['Black beans (1 cup)',230,15],['Avocado (whole)',240,3],['Cheese (1 slice)',110,7],['Ground beef (4 oz cooked)',290,22],['Chicken thigh (cooked)',230,25],['Pasta (2 cups cooked)',440,16],['Spam (2 slices)',360,14],['Tuna (1 can)',120,26],['Potato (baked, with butter)',250,5],['Soda (can)',150,0,1],['Mexican Coke (bottle)',150,0,1],['Sweet tea (16 oz)',180,0,1],['Iced tea, bottled (big can)',220,0,1],['Lemonade (16 oz)',200,0,1],['Sports drink (20 oz)',140,0,1],['Smoothie (16 oz)',300,5,1],['Boba milk tea (16 oz)',350,3,1],['Horchata (16 oz)',300,4,1],['Coconut water',60,1,1],['Iced coffee with milk and sugar',180,4,1],['Apple juice (glass)',120,0,1],['Orange juice (glass)',110,2,1],['Strawberry milk (glass)',220,8,1],['2% milk (glass)',120,8,1],['Juice (glass)',120,1,1],['Coffee with milk and sugar',100,3,1],['Hot cocoa (whole milk)',250,9,1],['Hot cocoa (2% milk)',220,9,1],['Hot cocoa (water)',120,2,1],['Energy drink (can)',110,0,1]].map(([n,k,p,dr])=>({n,k,p,dr:!!dr}));
+['Rice (1 cup cooked)',205,4],['Bread (1 slice)',80,3],['Toast with butter (2 slices)',250,6],['Fried eggs (2)',180,12],['Flour tortilla (big)',300,8],['Black beans (1 cup)',230,15],['Avocado (whole)',240,3],['Cheese (1 slice)',110,7],['Ground beef (4 oz cooked)',290,26],['Chicken thigh (cooked)',230,25],['Pasta (2 cups cooked)',440,16],['Spam (2 slices)',270,11],['Tuna (1 can)',120,26],['Potato (baked, with butter)',250,5],['Soda (can)',150,0,1],['Mexican Coke (bottle)',150,0,1],['Sweet tea (16 oz)',180,0,1],['Iced tea, bottled (big can)',220,0,1],['Lemonade (16 oz)',200,0,1],['Sports drink (20 oz)',140,0,1],['Smoothie (16 oz)',300,5,1],['Boba milk tea (16 oz)',350,3,1],['Horchata (16 oz)',300,4,1],['Coconut water',60,1,1],['Iced coffee with milk and sugar',180,4,1],['Apple juice (glass)',120,0,1],['Orange juice (glass)',110,2,1],['Strawberry milk (glass)',220,8,1],['2% milk (glass)',120,8,1],['Juice (glass)',120,1,1],['Coffee with milk and sugar',100,3,1],['Hot cocoa (whole milk)',250,9,1],['Hot cocoa (2% milk)',220,9,1],['Hot cocoa (water)',120,2,1],['Energy drink (small can)',110,0,1]].map(([n,k,p,dr])=>({n,k,p,dr:!!dr}));
 let fq='',fsel=null,drinkAll=false;
 const allFoods=()=>[...(S.custom||[]).map(f=>({...f,mine:1})),...FOOD];
 function logFood(f,m){sfx('food');const d=D(curKey()),k=Math.round(f.k*m),p=Math.round(f.p*m),n=f.n+(m<1?' (half)':m>1?' (big)':'');
-  d.kcal+=k;d.p+=p;d.meals.push({n,k,p,snack:k<350});S.recent=[{n,k,p},...(S.recent||[]).filter(x=>x.n!==n)].slice(0,8)}
+  d.kcal+=k;d.p+=p;d.meals.push({t:now(),n,k,p,snack:k<350});S.recent=[{n,k,p},...(S.recent||[]).filter(x=>x.n!==n)].slice(0,8)}
 function rLog(){const dd=D(curKey());$('ateCard').innerHTML=`<div class="row"><b>Today you ate</b><span class="sp"></span><span class="dim">${dd.kcal} kcal · ${dd.p} g protein</span></div>`+(dd.meals.length?dd.meals.map((m,j)=>`<div class="ate"><span class="sp">${esc(m.n)}</span><span class="dim">${m.k}</span><button class="sm" data-dup="${j}" aria-label="Add another ${esc(m.n)}">+1</button><button class="sm" data-del="${j}" aria-label="Remove ${esc(m.n)}">✕</button></div>`).join(''):'<p class="dim" style="margin:6px 0 0">Nothing yet. Search below or tap a recent food.</p>');
   $('recent').innerHTML=(S.recent||[]).slice(0,6).map((f,i)=>`<button class="chip" data-rec="${i}">+ ${esc(f.n)}</button>`).join('');
   const q=fq.trim().toLowerCase();$('drinkRow').querySelector('button').classList.toggle('on',q==='#drinks');if(q!=='#drinks'&&q.length<2){$('fres').innerHTML='';return}
@@ -453,6 +453,36 @@ $('fq').oninput=e=>{fq=e.target.value;fsel=null;rLog()};
 $('cAdd').onclick=()=>{const n=$('cn').value.trim().slice(0,60),k=parseFloat($('ck').value),p=parseFloat($('cp').value)||0;if(!n||!(k>0&&k<5000))return;
   const f={n,k:Math.round(k),p:Math.round(p)};S.custom=[f,...(S.custom||[]).filter(x=>x.n!==n)];logFood(f,1);['cn','ck','cp'].forEach(x=>$(x).value='');save();render()};
 let pickSkip=[];
+const STAPLE_UNUSED=['Scrambled eggs (3)','Fried eggs (2)','Rice (1 cup cooked)','Toast with butter (2 slices)','Black beans (1 cup)','Ground beef (4 oz cooked)','Chicken thigh (cooked)','Tuna (1 can)','Pasta (2 cups cooked)','Flour tortilla (big)','Cheese (1 slice)','Whole milk (glass)','2% milk (glass)','Chocolate milk (glass)','Banana','Peanut butter (2 tbsp)','Greek yogurt (cup)','Protein shake (scoop + milk)','Oatmeal with milk','PB and J sandwich','Avocado (whole)','Potato (baked, with butter)','Spam (2 slices)','Bread (1 slice)'];
+const NOGRAB=/soda|coke|tea|lemonade|sports|juice|coffee|energy|cocoa|chips|cookies|ice cream|donut|chocolate bar|water|cornbread|mashed|biscuits|maduros|fries|^rice \(|^bread|toast|tortilla|cheese \(1|avocado|^banana|^apple|peanut butter \(|trail|milk|smoothie|boba|horchata|yogurt|protein (bar|shake)|eggs|beans \(|ground beef|chicken thigh|^tuna|^pasta|^potato|^spam \(/i;
+let sugSeen=[];
+function mealNeed(){const t=targets(),d=D(curKey()),sl=slots(),ate=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0)),left=Math.max(1,sl.length-ate),rk=t.kcal-d.kcal,rp=t.p-d.p;
+  const done=ate>=sl.length;return{left,rk,rp,done,ate,tot:sl.length,K:Math.round(Math.min(1100,Math.max(done?150:350,rk/left))/10)*10,P:Math.round(Math.min(70,Math.max(done?5:15,rp/left)))}}
+function suggest(){const n=mealNeed(),{K,P}=n,F=FOOD.filter(f=>!f.dr||/milk|shake/i.test(f.n)).map(f=>({n:f.n,k:f.k,p:f.p})),by=Object.fromEntries(F.map(f=>[f.n,f]));
+  const sc=(k,p)=>Math.abs(k-K)/K*2+Math.max(0,P-p)/P*2+Math.random()*0.35;
+  const cook=R.filter(r=>(!r.bl||S.prof.blender)&&!sugSeen.includes(r.n)).map(r=>({type:'cook',n:r.n,k:r.k,p:r.p,ri:R.indexOf(r),note:`${r.t} min · ~$${r.$.toFixed(2)}`,s:sc(r.k,r.p)+(r.t>30?0.25:0)+(r.$>3?0.25:0)+(n.done&&r.t>15?1.2:0)})).sort((a,b)=>a.s-b.s)[0];
+  const HM=[['Scrambled eggs (3)','Toast with butter (2 slices)'],['Tuna (1 can)','Rice (1 cup cooked)'],['Tuna (1 can)','Bread (1 slice)','Bread (1 slice)','Cheese (1 slice)'],['Chicken thigh (cooked)','Rice (1 cup cooked)','Black beans (1 cup)'],['Ground beef (4 oz cooked)','Rice (1 cup cooked)','Black beans (1 cup)'],['Ground beef (4 oz cooked)','Flour tortilla (big)','Cheese (1 slice)'],['Black beans (1 cup)','Flour tortilla (big)','Cheese (1 slice)'],['Spam (2 slices)','Rice (1 cup cooked)','Fried eggs (2)'],['Fried eggs (2)','Rice (1 cup cooked)'],['Pasta (2 cups cooked)','Ground beef (4 oz cooked)'],['PB and J sandwich','Whole milk (glass)'],['Oatmeal with milk','Banana','Peanut butter (2 tbsp)'],['Greek yogurt (cup)','Banana','Peanut butter (2 tbsp)'],['Potato (baked, with butter)','Chicken thigh (cooked)'],['Whole milk (glass)','Banana','Peanut butter (2 tbsp)']];
+  const ADD=['Whole milk (glass)','Banana','Peanut butter (2 tbsp)','Greek yogurt (cup)','Protein shake (scoop + milk)','Fried eggs (2)','Chocolate milk (glass)','PB and J sandwich'],combos=[];
+  const SWEET=/oatmeal|yogurt|PB and J|banana|peanut|milk \(glass\)/i,SAVORY_ADD=['Whole milk (glass)','Chocolate milk (glass)','Protein shake (scoop + milk)','Fried eggs (2)','Greek yogurt (cup)'];
+  for(const h of HM){const b=h.map(x=>by[x]).filter(Boolean);if(b.length!==h.length)continue;combos.push(b);const sweet=h.every(x=>SWEET.test(x));for(const a of (sweet?ADD:SAVORY_ADD))if(!h.includes(a)&&by[a])combos.push([...b,by[a]])}
+  if(n.done){for(const a of ADD)if(by[a]){combos.push([by[a]]);for(const c of ADD)if(c>a&&by[c])combos.push([by[a],by[c]])}}
+  const nameOf=c=>{const cnt={};c.forEach(x=>cnt[x.n]=(cnt[x.n]||0)+1);return Object.entries(cnt).map(([k,v])=>v>1&&/^Bread/.test(k)?'Sandwich bread (2 slices)':k).join(' + ')};
+  const home=combos.filter(c=>n.done||c.some(x=>x.p>=12)).map(c=>{const k=c.reduce((a,x)=>a+x.k,0),p=c.reduce((a,x)=>a+x.p,0),nm=nameOf(c);return{type:'home',n:nm,items:c,k,p,note:'Quick, no recipe',s:sc(k,p)+(c.some(x=>/Protein shake/.test(x.n))?0.35:0)+(c.length>3?0.15:0)}}).filter(x=>!sugSeen.includes(x.n)).sort((a,b)=>a.s-b.s)[0];
+  const grab=F.filter(f=>!NOGRAB.test(f.n)&&!sugSeen.includes(f.n)).map(f=>({type:'grab',n:f.n,k:f.k,p:f.p,note:'If you\'re out',s:sc(f.k,f.p)})).sort((a,b)=>a.s-b.s)[0];
+  return{n,opts:[cook,home,grab].filter(Boolean)}}
+let sugOpts=[];
+function rSuggest(){const {n,opts}=suggest();sugOpts=opts;sugN=n;opts.forEach(o=>sugSeen.push(o.n));if(sugSeen.length>60)sugSeen=sugSeen.slice(-30);rSuggestShow()}
+let sugN=null;function pickOpen(on){['mealCard','catch','todayFood'].forEach(id=>{const e=$(id);if(e)e.style.display=on?'none':''})}
+function rSuggestShow(){const n=sugN,opts=sugOpts,el=$('pick');el.hidden=false;pickOpen(true);
+  if(n.rk<=150){el.innerHTML=`<div class="big" style="font-size:24px">You've hit today's food.</div><div class="dim" style="margin:4px 0 8px">${n.rp>15?`Still ${Math.round(n.rp)} g protein short. A Greek yogurt or a glass of milk covers it.`:'Calories and protein are done. Nice work.'}</div><button class="sm" data-pclose="1">Close</button>`;return}
+  const lab={cook:'Cook',home:'Make it fast',grab:'Grab it'};
+  el.innerHTML=`<div class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">${n.done?`All ${n.tot} meals eaten, still ${Math.round(n.rk)} kcal short. Add:`:n.left>1?`${n.left} meals left. This one, aim for`:'Last meal. Aim for'}</div><div class="big" style="font-size:26px;line-height:1.1">${n.K} kcal · ${n.P} g protein</div>
+  ${opts.map((o,i)=>`<div style="border-top:1.5px solid var(--line);padding:8px 0 6px;margin-top:8px"><div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${lab[o.type]} · ${o.note}</div><b style="display:block;font-size:16px;line-height:1.25">${esc(o.n)}</b><div class="row" style="margin-top:4px"><span class="sp" style="font-size:14px">${o.k} kcal · ${o.p} g</span>${o.type==='cook'?`<button class="sm" data-how="${o.ri}">How</button>`:''}<button class="pri sm" data-sugate="${i}">Ate it</button></div></div>`).join('')}
+  <div class="row" style="margin-top:6px"><button class="sm" data-another="1" style="flex:1">Show me others</button><button class="sm" data-pclose="1" style="flex:1">Close</button></div>`}
+function showRecipe(ri){const r=R[ri],el=$('pick');el.hidden=false;pickOpen(true);el.innerHTML=`<div class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">How to make it</div><div class="big" style="font-size:26px;line-height:1.1">${r.n}</div>
+  <div class="dim">${r.k} kcal · ${r.p} g protein · ${r.t} min · ~$${r.$.toFixed(2)}</div><p style="margin:8px 0 4px"><b>You need:</b> ${r.i.join(', ')}</p>
+  <ol style="margin:4px 0 10px;padding-left:20px">${r.s.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <div class="row"><button class="pri sm" data-ate="${ri}">Ate it</button><button class="sm" data-back2="1">‹ Back</button><button class="sm" data-pclose="1">Close</button></div>`}
 function pickMeal(){const t=targets(),d=D(curKey()),cu=catchUp(),sl=slots(),want=cu&&cu.gap>=400?Math.min(cu.gap,950):Math.round(t.kcal/sl.length);
   let pool=R.filter(r=>(!r.bl||S.prof.blender)&&!pickSkip.includes(r.n));if(!pool.length){pickSkip=[];pool=R.filter(r=>!r.bl||S.prof.blender)}
   const sc=r=>Math.abs(r.k-want)/100+(r.e?0:1.5)+(r.$>2.5?1.5:0)+(r.t>20?1.5:0)+(S.pantry.length?r.i.filter(x=>!S.pantry.includes(x)).length*0.7:0)+Math.random()*1.5;
@@ -461,7 +491,7 @@ function pickMeal(){const t=targets(),d=D(curKey()),cu=catchUp(),sl=slots(),want
   <div class="dim">${r.k} kcal · ${r.p} g protein · ${r.t} min · ~$${r.$.toFixed(2)}</div><p style="margin:8px 0 4px"><b>You need:</b> ${r.i.join(', ')}</p>
   <ol style="margin:4px 0 10px;padding-left:20px">${r.s.map(x=>`<li>${x}</li>`).join('')}</ol>
   <div class="row"><button class="pri sm" data-ate="${ri}">Ate it</button><button class="sm" data-another="1">Another one</button><button class="sm" data-pclose="1">Close</button></div>`}
-$('pickBtn').onclick=()=>{sfx('tap');pickMeal()};
+$('pickBtn').onclick=()=>{sfx('tap');rSuggest()};
 /* ---------- nav ---------- */
 let view='stats';
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;
@@ -504,13 +534,13 @@ function streak(){let n=0,t=new Date();const k0=dkey(t);
   if(missions(k0).filter(m=>m[1]).length<3)t.setDate(t.getDate()-1);
   for(let g=0;g<400;g++){const k=dkey(t),d=S.days[k];if(d&&d.rest){t.setDate(t.getDate()-1);continue}if(!d||missions(k).filter(m=>m[1]).length<3)break;n++;t.setDate(t.getDate()-1)}return n}
 const pick=a=>a[Math.floor(Math.random()*a.length)];let lvT=0;
-function prevDay(k){const t=new Date(k+'T12:00');t.setDate(t.getDate()-1);return S.days[dkey(t)]}
+function prevDay(k){const t=new Date(String(k).slice(0,10)+'T12:00');t.setDate(t.getDate()-1);return S.days[dkey(t)]}
 function focusMuscle(){if(S.meas.length<2)return null;const f=S.meas[0],l=S.meas[S.meas.length-1];let best=null,bg=1e9;
   for(const m in MUS){const g=(l[MUS[m]]||0)-(f[MUS[m]]||0);if(g<bg){bg=g;best=m}}return best}
 function lastTrainKey(){return Object.keys(S.days).filter(k=>S.days[k].trained).sort().pop()}
 function tmode(){const d=D(curKey());if(d.sleep!=null&&d.sleep<5)return'low';const lt=lastTrainKey();if(lt&&daysAgo(lt)>=6)return'comeback';return null}
 function setsFor(id){const e=EX[id],f=focusMuscle();let n=e.s;if(f&&e.m.includes(f))n++;if(tmode())n--;return Math.max(2,n)}
-function catchUp(){const d=D(curKey()),t=targets();if(!d.wake)return null;const hrs=(now()-d.wake)/3600e3;
+function catchUp(){const d=D(curKey()),t=targets();if(!d.wake||S.sleepAt)return null;const hrs=(now()-d.wake)/3600e3;
   const sl=slots(),due=sl.filter(x=>hrs>=x[0]+1).length;if(!due)return null;const gap=Math.round(t.kcal*due/sl.length-d.kcal),pgap=Math.round(t.p*due/sl.length-d.p);
   if(gap<400&&pgap<25)return null;const late=hrs>=10;
   const ok=R.filter(r=>!r.bl||S.prof.blender),pool=late?ok.filter(r=>r.sh||r.t<=5):ok.filter(r=>r.t<=20),want=Math.min(Math.max(gap,500),950);const best=[...pool].sort((a,b)=>Math.abs(want-a.k)-Math.abs(want-b.k))[0];
@@ -563,7 +593,7 @@ function checkLevel(){const{ri}=rankNow();if(S.rankSeen==null){S.rankSeen=ri;sav
     const lv=$('lvl');lv.hidden=false;lv.innerHTML=`<div class="lv">LV ${ri+1}</div><div style="flex:1"><div style="font-family:var(--px);font-size:14px;letter-spacing:.12em;color:var(--acc)">LEVEL UP</div><div style="font-family:var(--px);font-size:24px;line-height:1.1">${RANKS[ri][1].toUpperCase()}</div><div style="font-size:13px;opacity:.8">${RLINE[ri]}</div><div class="xp"><i></i></div></div>`;
     sfx('lvl');clearTimeout(lvT);lvT=setTimeout(()=>{lv.hidden=true},6000);lv.onclick=()=>{lv.hidden=true}}}
 
-function missedMeals(){const d=D(curKey());if(!d.wake)return 0;const hrs=(now()-d.wake)/3600e3,sl=slots(),due=sl.filter(x=>hrs>=x[0]+1).length,ate=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0));return Math.max(0,due-ate)}
+function missedMeals(){const d=D(curKey());if(!d.wake||S.sleepAt)return 0;const hrs=(now()-d.wake)/3600e3,sl=slots(),due=sl.filter(x=>hrs>=x[0]+1).length,ate=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0));return Math.max(0,due-ate)}
 const JRN=[[1,'Day 1','You feel like shit. Tired, sore, eating feels like a chore. Totally normal: this is the starting line.'],
 [3,'Day 3','Soreness peaks. Your body is finally getting the message. Keep showing up.'],
 [7,'Day 7','Fewer crashes. Energy holds through the day. Soreness fades faster.'],
@@ -619,7 +649,7 @@ function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs
   const oldW=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7),wLbl=oldW?'weight this week':'weight since you started';
   $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small> of 4</small></b><span>workouts</span></div>${(()=>{const ck=curKey(),pastDays=k7.filter(k=>k!==ck).length,td=S.days[ck],pct=td?Math.min(100,Math.round(td.kcal/targets().kcal*100)):0;
     return !wr.cal&&!pastDays?`<div><b>${pct}<small>%</small></b><span>of today's food eaten</span></div>`:`<div><b>${wr.cal}<small> day${wr.cal===1?'':'s'}</small></b><span>you ate enough</span></div>`})()}
-  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night':'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
+  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night':'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}${usualBed()!=null?` · bed ~${fmtClock(usualBed())}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
   /* rank up */
   const LV=S.levels||[],lv=LV[LV.length-1];$('levels').innerHTML=lv?`<div class="row"><b>LV ${lv.to+1} · ${RANKS[lv.to][1]}</b><span class="sp"></span><span class="dim" style="font-size:14px">${new Date(lv.d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'})}</span></div>`:'<div class="row"><span class="dim">Level-ups</span><span class="sp"></span><span>None yet. Keep showing up.</span></div>';
 }
@@ -628,13 +658,49 @@ $('todo').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;sfx('ta
 /* ---------- food ---------- */
 let rf='All',showAllR=false;
 function fmtDur(ms){const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+'h '+pad(m%60)+'m':m+'m'}
-function rMeal(){const k=curKey(),d=D(k),el=$('mealCard');
+
+/* ---------- sleep ---------- */
+const CAF=/coffee|energy drink|soda|coke|tea|boba|cola/i;
+function clockMin(t){const d=new Date(t);return d.getHours()*60+d.getMinutes()}
+function usualBed(excl){const b=Object.values(S.days).map(d=>d.bed).filter(x=>x&&x!==excl&&now()-x<21*864e5).slice(-7);if(b.length<3)return null;
+  let sx=0,sy=0;for(const t of b){const a=clockMin(t)/1440*2*Math.PI;sx+=Math.cos(a);sy+=Math.sin(a)}let m=Math.atan2(sy,sx)/(2*Math.PI)*1440;if(m<0)m+=1440;return Math.round(m)}
+function minDiff(a,b){const d=Math.abs(a-b)%1440;return Math.min(d,1440-d)}
+function fmtClock(m){const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function fmtHM(ms){const m=Math.round(ms/6e4);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'}
+function sleepScore(bed,wake){const h=(wake-bed)/3600e3;let s=h<4?10:h<5?30:h<6?50:h<7?65:h<7.5?80:h<=9.5?100:h<=10.5?85:h<=12?65:50;const notes=[];
+  if(h<7)notes.push(h<5?'Way too short. Expect low energy and weaker workouts today.':'A bit short. Try for 7.5 to 9 hours.');else if(h>10.5)notes.push('Very long. Oversleeping can leave you groggy.');else notes.push('Right amount of sleep.');
+  const ub=usualBed(bed);if(ub!=null){const df=minDiff(clockMin(bed),ub);if(df>120){s-=20;notes.push(`Went to bed ${Math.round(df/60)}h off your usual ${fmtClock(ub)}. A steady bedtime makes sleep deeper.`)}else if(df>60){s-=10;notes.push(`About an hour off your usual bedtime (${fmtClock(ub)}).`)}else if(h>=7)notes.push(`Close to your usual bedtime (${fmtClock(ub)}).`)}
+  const ms=Object.values(S.days).flatMap(d=>d.meals||[]).filter(m=>m.t&&m.t<=bed&&bed-m.t<6*3600e3);
+  if(ms.some(m=>CAF.test(m.n))){s-=10;notes.push('You had caffeine within 6 hours of bed, which makes sleep lighter.')}
+  if(ms.some(m=>m.k>=700&&bed-m.t<3600e3)){s-=5;notes.push('Big meal right before bed.')}
+  s=Math.max(0,Math.min(100,s));return{h,s,v:s>=80?'Good':s>=60?'Okay':'Bad',notes:notes.slice(0,2)}}
+const BEDSNACK=[['Glass of whole milk',[['Whole milk (glass)',150,8]]],['Greek yogurt + banana',[['Greek yogurt (cup)',150,15],['Banana',105,1]]],['Milk + PB toast',[['Whole milk (glass)',150,8],['Peanut butter (2 tbsp)',190,8],['Bread (1 slice)',80,3]]],['PB&J + glass of milk',[['PB and J sandwich',400,14],['Whole milk (glass)',150,8]]]];
+function bedSnack(rk){return BEDSNACK.map(x=>({n:x[0],items:x[1],k:x[1].reduce((a,i)=>a+i[1],0),p:x[1].reduce((a,i)=>a+i[2],0)})).sort((a,b)=>Math.abs(a.k-Math.min(rk,600))-Math.abs(b.k-Math.min(rk,600)))[0]}
+let sleepAsk=false,wakeFix=false,wakeEn=null,wakeH=null;
+function rSleepCard(el){
+  if(sleepAsk){const n=mealNeed(),bs=bedSnack(n.rk);el.innerHTML=`<div data-keep="1" class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">Before lights out</div><div class="big" style="font-size:26px;line-height:1.15">${Math.round(n.rk)} kcal short</div><div style="margin:4px 0 10px">Have a <b>${bs.n}</b> (${bs.k} kcal · ${bs.p} g protein). Food before bed helps you grow while you sleep.</div>
+    <button class="pri" data-bedate="1" style="width:100%">Had it, lights out</button><div class="row" style="margin-top:8px"><button class="sm" data-sleepnow="1" style="flex:1">Lights out anyway</button><button class="sm" data-sleepcancel="1" style="flex:1">Not yet</button></div>`;return true}
+  if(!S.sleepAt)return false;
+  const dur=now()-S.sleepAt;
+  if(dur<2.5*3600e3&&!wakeFix&&S.napAsk){el.innerHTML=`<div data-keep="1" class="big" style="font-size:26px">That was a ${fmtHM(dur)} nap</div><div class="dim" style="margin:4px 0 10px">Keep today going, or start a new day?</div><button class="pri" data-napkeep="1" style="width:100%">Keep today going</button><button class="sm" data-napnew="1" style="width:100%;margin-top:8px">It's a new day</button>`;return true}
+  if(S.wakeQ){const sc=sleepScore(S.sleepAt,S.wakeQ),hh=wakeH!=null?wakeH:Math.round(sc.h*2)/2;if(S.stale&&wakeH==null){el.innerHTML=`<div data-keep="1" class="big" style="font-size:24px;line-height:1.15">Forgot to tap I'm up?</div><div class="dim" style="margin:4px 0 6px">Lights out was ${fmtHM(S.wakeQ-S.sleepAt)} ago. How long did you actually sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm" data-wfh="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div>`;return true}
+    el.innerHTML=`<div data-keep="1" class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">Good morning</div><div class="row" style="align-items:baseline"><span class="big" style="font-size:30px">${wakeH!=null?hh+'h':fmtHM(S.wakeQ-S.sleepAt)}</span><span class="sp"></span><b style="font-size:20px;color:${sc.v==='Good'?'var(--ok)':sc.v==='Okay'?'var(--ink)':'var(--hl)'}">${wakeH!=null?'':sc.v+' sleep'}</b></div>
+    ${wakeH!=null?'':`<div style="font-size:14px;margin:2px 0 8px">${sc.notes.join(' ')}</div>`}
+    ${wakeFix?`<div class="dim" style="margin:6px 0 4px">How many hours did you actually sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm ${h===wakeH?'pri':''}" data-wfh="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div>`:`<button class="sm" data-wfix="1" style="font-size:13px;min-height:30px;box-shadow:none;border-style:dashed">Not right? Fix it</button>`}
+    <div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===wakeEn?'pri':''}" data-wen="${n}">${ELAB[n]}</button>`).join('')}</div>
+    <button class="pri" data-startday="1" style="width:100%;margin-top:8px">Start my day</button>`;return true}
+  el.innerHTML=`<div data-keep="1" class="dim">🌙 Lights out at ${new Date(S.sleepAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div><div class="big">Sleeping</div><div class="dim" style="margin-bottom:10px">Meal timer is paused. Tap when you wake up.</div><button class="pri" data-wakeup="1" style="width:100%">I'm up</button><button class="sm" data-sleepundo="1" style="font-size:13px;min-height:30px;margin-top:8px;box-shadow:none;border-style:dashed">Not asleep yet? Undo</button>`;return true}
+function goSleep(){S.sleepAt=now();sleepAsk=false;wakeFix=false;wakeEn=null;wakeH=null;S.wakeQ=null;S.napAsk=false;save()}
+function startDay(){const bed=S.sleepAt,wk=S.wakeQ||now(),sc=sleepScore(bed,wk);let nk=dkey(wk);if(S.days[nk]&&S.days[nk].wake&&S.days[nk].wake<bed){let i=2;while(S.days[nk+'~'+i])i++;nk=nk+'~'+i}const same=nk===S.cur,nd=D(nk);
+  nd.wake=wk;nd.base=nd.meals.filter(m=>m.k>=200).length;if(!same)nd.base=nd.meals.filter(m=>m.k>=200&&m.t&&m.t<bed).length;
+  nd.sleep=wakeH!=null?wakeH:Math.round(sc.h*2)/2;nd.bed=S.stale?null:bed;nd.sq=wakeH!=null?null:sc.s;if(wakeEn)nd.energy=wakeEn;S.cur=nk;S.sleepAt=null;S.wakeQ=null;S.napAsk=false;S.stale=false;wakeFix=false;wakeEn=null;wakeH=null;save()}
+function rMeal(){const k=curKey(),d=D(k),el=$('mealCard');if(rSleepCard(el))return;
   if(!d.wake){el.innerHTML=`<div class="dim" style="margin:0 0 4px">When did you wake up? (hours ago)</div><div class="cg" style="grid-template-columns:repeat(6,1fr)">${[[0,'Now'],[1,'1h'],[2,'2h'],[4,'4h'],[6,'6h'],[8,'8h+']].map(([h,l])=>`<button class="sm ${h===pendingAgo?'pri':''}" data-wa="${h}">${l}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How many hours did you sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm ${h===pendingSleep?'pri':''}" data-sl="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===pendingEn?'pri':''}" data-we="${n}">${ELAB[n]}</button>`).join('')}</div><button class="pri" id="up" style="width:100%;margin-top:8px">I'm up</button>`;return}
   const i=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0)),sl=slots(),pl=`<div class="dim" style="font-size:13px">Plan: ${PLANS[S.plan.st].n} · step ${S.plan.st+1} of 4</div>`;
   const ramp=rampReady()?`<div style="margin-top:12px;padding-top:10px;border-top:2px solid var(--ink)"><b>Ready for the next step?</b> You hit your calories most days for 2 weeks. Next: <b>${PLANS[S.plan.st+1].n}</b>.<div class="row" style="margin-top:8px"><button class="pri sm" data-ramp="1">Level up my eating</button><button class="sm" data-ramp="0">Not yet</button></div></div>`:'';
-  if(i>=sl.length){el.innerHTML=`${pl}<div class="big" style="font-size:34px;color:var(--ok)">All eaten</div><div class="dim">Under target? Grab a snack or a glass of whole milk.</div><button class="sm" id="newday" style="margin-top:10px">Start a new day (just woke up)</button>${ramp}`;return}
+  if(i>=sl.length){el.innerHTML=`${pl}<div class="big" style="font-size:34px;color:var(--ok)">All eaten</div><div class="dim">Under target? Grab a snack or a glass of whole milk.</div><button class="sm" data-sleep="1" style="margin-top:10px">🌙 Lights out</button>${ramp}`;return}
   const at=d.wake+sl[i][0]*3600e3,left=at-now();
-  el.innerHTML=`${pl}<div class="dim">Next: ${sl[i][1]}</div><div class="big">${left<=0?'EAT NOW':'in '+fmtDur(left)}</div><div class="row" style="flex-wrap:nowrap;align-items:center"><span class="dim sp">Woke up ${new Date(d.wake).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span><button class="sm" id="newday" style="min-height:32px;font-size:13px;box-shadow:none">Just woke up again</button></div>${(mm=>mm?`<div style="font-size:13px;margin-top:4px;color:var(--hl)"><b>Missed ${mm} meal${mm>1?'s':''}:</b> less energy, weaker sets, slower gains</div>`:'')(missedMeals())}${ramp}`}
+  el.innerHTML=`${pl}<div class="dim">Next: ${sl[i][1]}</div><div class="big">${left<=0?'EAT NOW':'in '+fmtDur(left)}</div><div class="row" style="flex-wrap:nowrap;align-items:center"><span class="dim sp">Woke up ${new Date(d.wake).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span><button class="sm" data-sleep="1" style="min-height:32px;font-size:13px;box-shadow:none">🌙 Lights out</button></div>${(mm=>mm?`<div style="font-size:13px;margin-top:4px;color:var(--hl)"><b>Missed ${mm} meal${mm>1?'s':''}:</b> less energy, weaker sets, slower gains</div>`:'')(missedMeals())}${ramp}`}
 function rampReady(){if(S.plan.st>=3||daysAgo(S.plan.since)<14)return false;const t=targets();return recentKeys(14).filter(k=>S.days[k].kcal>=t.kcal*0.9).length>=9}
 function rCatch(){const c=catchUp(),el=$('catch');el.hidden=!c;if(!c)return;const b=c.best,ri=R.indexOf(b);
   el.innerHTML=`<b>${c.gap>=400?`You're about ${c.gap} calories behind`:'Protein is running low'}</b>
@@ -666,22 +732,37 @@ let pendingSleep=null,pendingEn=null,pendingAgo=0;
 $('v-food').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=curKey(),d=D(k),ds=b.dataset;
   if(ds.wa!=null){pendingAgo=+ds.wa;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
   if(ds.sl){pendingSleep=+ds.sl;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
+  if(ds.sleep){sfx('tap');const n=mealNeed();if(n.rk>250){sleepAsk=true;rMeal()}else{goSleep();render()}return}
+  if(ds.sleepnow){goSleep();render();return}
+  if(ds.sleepcancel){sleepAsk=false;rMeal();return}
+  if(ds.bedate){const bs=bedSnack(mealNeed().rk),d=D(curKey());for(const it of bs.items){d.kcal+=it[1];d.p+=it[2]}d.meals.push({t:now(),n:bs.n,k:bs.k,p:bs.p,snack:true});sfx('food');goSleep();render();return}
+  if(ds.sleepundo){S.sleepAt=null;S.wakeQ=null;save();render();return}
+  if(ds.wakeup){S.wakeQ=now();const du=now()-S.sleepAt;S.napAsk=du<2.5*3600e3;S.stale=du>16*3600e3;if(S.stale){wakeFix=true;wakeH=null}save();rMeal();return}
+  if(ds.napkeep){const d=D(curKey());d.nap=(d.nap||0)+Math.round((S.wakeQ-S.sleepAt)/6e4);S.sleepAt=null;S.wakeQ=null;S.napAsk=false;save();render();return}
+  if(ds.napnew){S.napAsk=false;save();rMeal();return}
+  if(ds.wfix){wakeFix=true;rMeal();return}
+  if(ds.wfh!=null){wakeH=+ds.wfh;rMeal();return}
+  if(ds.wen){wakeEn=+ds.wen;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
+  if(ds.startday){startDay();sfx('tap');render();return}
   if(ds.we){pendingEn=+ds.we;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
-  if(ds.another){pickMeal();return}
-  if(ds.pclose){$('pick').hidden=true;return}
+  if(ds.another){rSuggest();return}
+  if(ds.how!=null){showRecipe(+ds.how);return}
+  if(ds.back2){const o=sugOpts;rSuggestShow(o);return}
+  if(ds.sugate!=null){const o=sugOpts[+ds.sugate];if(o){const d=D(curKey());sfx('food');if(o.type==='home'){for(const it of o.items){d.kcal+=it.k;d.p+=it.p;d.meals.push({t:now(),n:it.n,k:it.k,p:it.p,snack:true})}const big=d.meals[d.meals.length-1];big.snack=false;d.meals.splice(d.meals.length-o.items.length,o.items.length,{n:o.n,k:o.k,p:o.p,snack:false});S.recent=[{n:o.n,k:o.k,p:o.p},...(S.recent||[]).filter(x=>x.n!==o.n)].slice(0,8)}else{d.kcal+=o.k;d.p+=o.p;d.meals.push({t:now(),n:o.n,k:o.k,p:o.p,snack:false})}$('pick').hidden=true;pickOpen(false);save();render()}return}
+  if(ds.pclose){$('pick').hidden=true;pickOpen(false);return}
   if(ds.drall){drinkAll=true;rLog();return}
   if(ds.drinks){drinkAll=false;fq=fq==='#drinks'?'':'#drinks';fsel=null;$('fq').value='';rLog();return}
   if(ds.fs!=null){fsel=+ds.fs===fsel?null:+ds.fs;rLog();return}
   if(ds.fl){const[i,m]=ds.fl.split(',').map(Number);logFood(allFoods()[i],m);fq='';fsel=null;$('fq').value='';save();render();return}
   if(ds.rec!=null){const f=S.recent[+ds.rec];if(f)logFood(f,1);save();render();return}
-  if(ds.dup!=null){const x=D(curKey()).meals[+ds.dup];if(x){sfx('food');const d=D(curKey());d.kcal+=x.k;d.p+=x.p;d.meals.push({...x});}save();render();return}
+  if(ds.dup!=null){const x=D(curKey()).meals[+ds.dup];if(x){sfx('food');const d=D(curKey());d.kcal+=x.k;d.p+=x.p;d.meals.push({...x,t:now()});}save();render();return}
   if(ds.ramp){if(ds.ramp==='1'){S.plan={st:Math.min(3,S.plan.st+1),since:dkey(now())}}else S.plan.since=dkey(now());save();render();return}
   if(b.id==='newday'){d.wake=null;S.cur=null}
   else if(b.id==='up'){const nk=dkey(now()),nd=D(nk),ago=pendingAgo;nd.wake=now()-ago*3600e3;nd.base=ago?0:nd.meals.filter(m=>m.k>=200).length;pendingAgo=0;if(pendingSleep!=null)nd.sleep=pendingSleep;if(pendingEn)nd.energy=pendingEn;S.cur=nk;pendingSleep=null;pendingEn=null;const mins=slots().map(x=>Math.round(x[0]*60-ago*60)).filter(x=>x>0);if(S.prof.sc!==false&&mins.length)setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Stats Wake')+'&input=text&text='+encodeURIComponent(mins.join(','))},300)}
   else if(ds.water)d.water++;
-  else if(ds.q){sfx('food');const[kc,p,sn]=ds.q.split(',').map(Number);d.kcal+=kc;d.p+=p;d.meals.push({n:sn?'Snack':'Meal',k:kc,p,snack:!!sn})}
+  else if(ds.q){sfx('food');const[kc,p,sn]=ds.q.split(',').map(Number);d.kcal+=kc;d.p+=p;d.meals.push({t:now(),n:sn?'Snack':'Meal',k:kc,p,snack:!!sn})}
   else if(ds.del){const m=d.meals.splice(+ds.del,1)[0];d.kcal-=m.k;d.p-=m.p}
-  else if(ds.ate){sfx('food');$('pick').hidden=true;const r=R[+ds.ate];d.kcal+=r.k;d.p+=r.p;d.meals.push({n:r.n,k:r.k,p:r.p,snack:false})}
+  else if(ds.ate){sfx('food');$('pick').hidden=true;pickOpen(false);const r=R[+ds.ate];d.kcal+=r.k;d.p+=r.p;d.meals.push({t:now(),n:r.n,k:r.k,p:r.p,snack:false})}
   else if(ds.g){const i=+ds.g;S.groc=S.groc.includes(i)?S.groc.filter(x=>x!==i):[...S.groc,i]}
   else if(ds.showall)showAllR=true;
   else if(ds.rf){rf=ds.rf;showAllR=false}
@@ -819,7 +900,7 @@ document.querySelectorAll('.subtabs').forEach(t=>{const tab=t.dataset.tab,first=
   t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');showSec(tab,b.dataset.sec);scrollTo(0,0)})});
 function render(){checkLevel();if(view==='stats')rStats();if(view==='food'){rMeal();rCatch();rToday();rLog();rRecipes()}if(view==='train')rTrain();if(view==='me')rMe()}
 function tick(){
-  if(view==='food'&&!document.querySelector('#mealCard #up'))rMeal();if(view==='stats'&&new Date().getSeconds()%30===0)rStats()}
+  if(view==='food'&&!document.querySelector('#mealCard #up, #mealCard [data-keep]'))rMeal();if(view==='stats'&&new Date().getSeconds()%30===0)rStats()}
 setInterval(tick,1000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
