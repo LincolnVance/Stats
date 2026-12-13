@@ -228,6 +228,8 @@ nav button.on{color:var(--navon)}
 const KEY='stats_v1',PKEY='stats_photos_v1';
 const DEF={prof:{h:72,w:137,age:18,goal:165,mode:'none'},start:null,days:{},weights:[],meas:[],prog:{},marks:{},next:0,lastT:{},calAdj:0,lastAdj:null,adjNote:'',groc:[],gChk:{},pantry:[],cur:null,flex:{},missN:{},ups:0,rankSeen:null,levels:[],plan:null,custom:[],recent:[]};
 let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
+/* fix nights saved rounded to the half hour: use the real bed and wake times */
+try{Object.values(S.days).forEach(d=>{if(d&&d.bed&&d.wake&&d.sq!=null&&d.sleep!=null){const h=(d.wake-d.bed)/36e5;if(h>0&&h<20&&Math.abs(h-d.sleep)<=0.26)d.sleep=Math.round(h*100)/100}})}catch(e){}
 let PH;try{PH=JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){PH=[]}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -570,7 +572,7 @@ function status(){const d=D(curKey()),t=targets(),b=bars(),cu=catchUp(),hrs=d.wa
   const g2=good.length?good:['things'],okLine=cap(list(g2))+(g2.length>1?' are':' is')+' on track';
   const why2=lvl==='good'?(why.length?okLine+', but '+list(why)+'.':okLine+'.'):lvl==='okay'?(why.length?'Not bad. Mostly '+list(why)+'.':'Not bad.'):(why.length?'Mostly: '+list(why)+'.':'Take it easy today.');
   const known=!!(d.wake||d.kcal||d.energy)&&lvl!=null;return{tired,ph,fuel,lvl,ok:lvl==='good',why2,known}}
-function fmtH(h){return (Math.round(h*2)/2).toString().replace(/\.0$/,'')+'h'}
+function fmtH(h){const m=Math.round(h*60),hh=Math.floor(m/60),mm=m%60;return mm?hh+'h '+String(mm).padStart(2,'0')+'m':hh+'h'}
 function weekReport(){const k7=recentKeys(7),t=targets(),c=f=>k7.filter(k=>f(S.days[k])).length;
   const wk=c(d=>d.trained),cal=c(d=>d.kcal>=t.kcal*0.8),pr=c(d=>d.p>=t.p*0.95),sl=k7.map(k=>S.days[k].sleep).filter(x=>x!=null),en=k7.map(k=>S.days[k].energy).filter(x=>x);
   const avgS=sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:0,avgE=en.length?en.reduce((a,b)=>a+b,0)/en.length:0;
@@ -645,11 +647,11 @@ function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs
   $('wins').innerHTML=W.length?W.slice(0,4).map(x=>`<div class="win">★ ${x}</div>`).join(''):'<p class="dim" style="margin:0">Your wins show up here as you go.</p>';
   /* week */
   const wr=weekReport();
-  const k7=recentKeys(7),nd=Math.max(1,k7.length),ls=(()=>{const k=[...k7].sort().reverse().find(k=>S.days[k].sleep!=null);return k?S.days[k].sleep:null})(),nN=k7.filter(k=>S.days[k].sleep!=null).length;
+  const k7=recentKeys(7),nd=Math.max(1,k7.length),lsK=[...k7].sort().reverse().find(k=>S.days[k].sleep!=null),ls=lsK?S.days[lsK].sleep:null,lsQ=lsK&&S.days[lsK].sq!=null?(S.days[lsK].sq>=80?'Good':S.days[lsK].sq>=60?'Okay':'Bad'):null,nN=k7.filter(k=>S.days[k].sleep!=null).length;
   const oldW=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7),wLbl=oldW?'weight this week':'weight since you started';
   $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small> of 4</small></b><span>workouts</span></div>${(()=>{const ck=curKey(),pastDays=k7.filter(k=>k!==ck).length,td=S.days[ck],pct=td?Math.min(100,Math.round(td.kcal/targets().kcal*100)):0;
     return !wr.cal&&!pastDays?`<div><b>${pct}<small>%</small></b><span>of today's food eaten</span></div>`:`<div><b>${wr.cal}<small> day${wr.cal===1?'':'s'}</small></b><span>you ate enough</span></div>`})()}
-  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night':'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}${usualBed()!=null?` · bed ~${fmtClock(usualBed())}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
+  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night'+(lsQ?' · '+lsQ:''):'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}${usualBed()!=null?` · bed ~${fmtClock(usualBed())}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
   /* rank up */
   const LV=S.levels||[],lv=LV[LV.length-1];$('levels').innerHTML=lv?`<div class="row"><b>LV ${lv.to+1} · ${RANKS[lv.to][1]}</b><span class="sp"></span><span class="dim" style="font-size:14px">${new Date(lv.d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'})}</span></div>`:'<div class="row"><span class="dim">Level-ups</span><span class="sp"></span><span>None yet. Keep showing up.</span></div>';
 }
@@ -693,7 +695,7 @@ function rSleepCard(el){
 function goSleep(){S.sleepAt=now();sleepAsk=false;wakeFix=false;wakeEn=null;wakeH=null;S.wakeQ=null;S.napAsk=false;save()}
 function startDay(){const bed=S.sleepAt,wk=S.wakeQ||now(),sc=sleepScore(bed,wk);let nk=dkey(wk);if(S.days[nk]&&S.days[nk].wake&&S.days[nk].wake<bed){let i=2;while(S.days[nk+'~'+i])i++;nk=nk+'~'+i}const same=nk===S.cur,nd=D(nk);
   nd.wake=wk;nd.base=nd.meals.filter(m=>m.k>=200).length;if(!same)nd.base=nd.meals.filter(m=>m.k>=200&&m.t&&m.t<bed).length;
-  nd.sleep=wakeH!=null?wakeH:Math.round(sc.h*2)/2;nd.bed=S.stale?null:bed;nd.sq=wakeH!=null?null:sc.s;if(wakeEn)nd.energy=wakeEn;S.cur=nk;S.sleepAt=null;S.wakeQ=null;S.napAsk=false;S.stale=false;wakeFix=false;wakeEn=null;wakeH=null;save()}
+  nd.sleep=wakeH!=null?wakeH:Math.round(sc.h*100)/100;nd.bed=S.stale?null:bed;nd.sq=wakeH!=null?null:sc.s;if(wakeEn)nd.energy=wakeEn;S.cur=nk;S.sleepAt=null;S.wakeQ=null;S.napAsk=false;S.stale=false;wakeFix=false;wakeEn=null;wakeH=null;save()}
 function rMeal(){const k=curKey(),d=D(k),el=$('mealCard');if(rSleepCard(el))return;
   if(!d.wake){el.innerHTML=`<div class="dim" style="margin:0 0 4px">When did you wake up? (hours ago)</div><div class="cg" style="grid-template-columns:repeat(6,1fr)">${[[0,'Now'],[1,'1h'],[2,'2h'],[4,'4h'],[6,'6h'],[8,'8h+']].map(([h,l])=>`<button class="sm ${h===pendingAgo?'pri':''}" data-wa="${h}">${l}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How many hours did you sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm ${h===pendingSleep?'pri':''}" data-sl="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===pendingEn?'pri':''}" data-we="${n}">${ELAB[n]}</button>`).join('')}</div><button class="pri" id="up" style="width:100%;margin-top:8px">I'm up</button>`;return}
   const i=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0)),sl=slots(),pl=`<div class="dim" style="font-size:13px">Plan: ${PLANS[S.plan.st].n} · step ${S.plan.st+1} of 4</div>`;
