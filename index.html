@@ -53,6 +53,7 @@ details.fold[open]>summary::after{content:'−'}.sub{font-family:var(--px);font-
 #overall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;padding:4px 14px 10px}#overall:before,#overall>.lbl{grid-column:1/-1}
 #overall .bar{margin:4px 0}#overall .bar .lab{font-size:14px}#overall .bar .tr{height:12px;margin-top:2px;border-width:1.5px}
 .top{display:flex;align-items:flex-end;gap:10px}.top h1{flex:none}
+.sll{max-height:calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;margin:0 -4px;padding:0 4px}.slr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 0;border-bottom:1px dashed var(--ink)}.slr:last-child{border-bottom:0}.slr b{font-size:16px}.slr .t{font-size:14px}.slr .q{text-align:right;font-weight:700}
 .subtabs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0;margin:10px 0 4px;border:2px solid var(--ink)}
 .subtabs button{border:0;border-right:2px solid var(--ink);border-radius:0;box-shadow:none;background:var(--field);min-height:42px;padding:4px 2px;font-size:14px;font-weight:700}
 .subtabs button:last-child{border-right:0}.subtabs button.on{background:var(--ink);color:var(--bg)}.subtabs button:active{transform:none}
@@ -189,13 +190,14 @@ textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;background:
 </style>
 <main id="v-me" class="view" hidden>
   <div class="top"><h1>ME</h1></div>
-  <div class="subtabs" data-tab="me" style="--n:4"><button data-sec="wt">Weigh-in</button><button data-sec="ms">Measure</button><button data-sec="ph">Photos</button><button data-sec="st">Settings</button></div>
+  <div class="subtabs" data-tab="me" style="--n:5"><button data-sec="wt">Weight</button><button data-sec="ms">Measure</button><button data-sec="ph">Photos</button><button data-sec="sl">Sleep</button><button data-sec="st">Settings</button></div>
   <section class="sec" data-sec="wt"><div class="card" id="bNudge" hidden style="border-color:var(--hl)"></div>
   <div class="card"><div class="row"><input id="wIn" type="number" inputmode="decimal" placeholder="Weight (lb)" style="flex:1"><button class="pri" id="wSave">Log</button></div><div id="wSpark" style="display:flex;align-items:flex-end;gap:3px;height:48px;margin-top:12px"></div><div class="dim" id="wInfo" style="margin-top:8px"></div></div>
   <details class="setrow"><summary>Weigh-in history</summary><div id="wHist"></div></details></section>
   <section class="sec" data-sec="ms" hidden><div class="card"><p class="dim" style="margin-top:0">Inches, measured at the widest point. Once a month is enough.</p><div class="grid2" id="measF"></div><button class="pri" id="mSave" style="margin-top:10px;width:100%">Save measurements</button><div class="dim" id="mInfo" style="margin-top:8px"></div></div>
   <details class="setrow"><summary>Measurement history</summary><div id="mHist"></div></details></section>
   <section class="sec" data-sec="ph" hidden><div class="card"><label class="btn" style="display:flex;align-items:center;justify-content:center">Add photo<input id="phIn" type="file" accept="image/*" hidden></label><div id="cmp" style="margin-top:10px"></div><div class="ph" id="phs" style="margin-top:10px"></div></div></section>
+  <section class="sec" data-sec="sl" hidden><div class="card" id="sleepLog"></div></section>
   <section class="sec" data-sec="st" hidden><div class="card setlist">
   <details class="setrow"><summary>Look</summary><div class="grid2" id="themes" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:12px"></div></details>
   <details class="setrow"><summary>Profile and eating plan</summary><div class="grid2" id="prof" style="padding-bottom:12px"></div></details>
@@ -651,7 +653,7 @@ function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs
   const oldW=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7),wLbl=oldW?'weight this week':'weight since you started';
   $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small> of 4</small></b><span>workouts</span></div>${(()=>{const ck=curKey(),pastDays=k7.filter(k=>k!==ck).length,td=S.days[ck],pct=td?Math.min(100,Math.round(td.kcal/targets().kcal*100)):0;
     return !wr.cal&&!pastDays?`<div><b>${pct}<small>%</small></b><span>of today's food eaten</span></div>`:`<div><b>${wr.cal}<small> day${wr.cal===1?'':'s'}</small></b><span>you ate enough</span></div>`})()}
-  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?'last night'+(lsQ?' · '+lsQ:''):'sleep'}${nN>1?` · avg ${fmtH(wr.avgS)}`:''}${usualBed()!=null?` · bed ~${fmtClock(usualBed())}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
+  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?(lsK&&S.days[lsK].bed?`<span style="white-space:nowrap;display:block">${tClock(S.days[lsK].bed)} → ${tClock(S.days[lsK].wake)}</span>`:'last night')+(lsQ?lsQ:''):'sleep'}${nN>1?`${lsQ||!(lsK&&S.days[lsK].bed)?' · ':''}avg ${fmtH(wr.avgS)}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
   /* rank up */
   const LV=S.levels||[],lv=LV[LV.length-1];$('levels').innerHTML=lv?`<div class="row"><b>LV ${lv.to+1} · ${RANKS[lv.to][1]}</b><span class="sp"></span><span class="dim" style="font-size:14px">${new Date(lv.d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'})}</span></div>`:'<div class="row"><span class="dim">Level-ups</span><span class="sp"></span><span>None yet. Keep showing up.</span></div>';
 }
@@ -858,7 +860,7 @@ $('v-train').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d
 $('mob').onchange=e=>{const i=e.target.dataset.mob;if(i==null)return;const d=D(curKey());d.mob=d.mob||{};if(e.target.checked)d.mob[i]=1;else delete d.mob[i];save()};
 
 /* ---------- me ---------- */
-function rMe(){const lw=S.weights[S.weights.length-1],t=targets();
+function rMe(){rSleepLog();const lw=S.weights[S.weights.length-1],t=targets();
   const due=S.lastBackup?daysAgo(S.lastBackup)>=14:daysAgo(S.start)>=3;$('bNudge').hidden=!due;
   $('bNudge').innerHTML=`<b>Time for a backup.</b> ${S.lastBackup?'Your last one was '+daysAgo(S.lastBackup)+' days ago.':'You haven\'t made one yet.'} Open Settings → Backup → Make code, then paste it into Notes.`;
   $('wInfo').innerHTML=`Last: ${lw.w} lb on ${lw.d}${daysAgo(lw.d)>=7?' · <b style="color:var(--hl)">Weigh-in due</b>':''}<br>Start ${S.weights[0].w} lb · Change ${(lw.w-S.weights[0].w>=0?'+':'')}${(lw.w-S.weights[0].w).toFixed(1)} lb<br>Targets now: ${t.kcal} kcal, ${t.p} g protein. Weigh in once a week, same time, after the bathroom.`;
@@ -900,6 +902,14 @@ document.addEventListener('toggle',e=>{if(e.target.id==='tipsD'){S.ui=S.ui||{};S
 function showSec(tab,sec){const v=$('v-'+tab);v.querySelectorAll('.sec').forEach(x=>x.hidden=x.dataset.sec!==sec);v.querySelectorAll('.subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec));S.ui=S.ui||{};S.ui['sec_'+tab]=sec;save()}
 document.querySelectorAll('.subtabs').forEach(t=>{const tab=t.dataset.tab,first=t.querySelector('button').dataset.sec;showSec(tab,(S.ui&&S.ui['sec_'+tab])||first);
   t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');showSec(tab,b.dataset.sec);scrollTo(0,0)})});
+function tClock(ms){return ms?new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'–'}
+function rSleepLog(){const el=$('sleepLog');if(!el)return;const ks=Object.keys(S.days).filter(k=>S.days[k].sleep!=null).sort().reverse();
+  if(!ks.length){el.innerHTML='<b>Sleep log</b><p class="dim">Nothing yet. Tap 🌙 Lights out when you go to bed and I\'m up when you wake, and every night shows up here.</p>';return}
+  const k7=recentKeys(7).filter(k=>S.days[k].sleep!=null),av=k7.length?k7.reduce((a,k)=>a+S.days[k].sleep,0)/k7.length:null,ub=usualBed();
+  el.innerHTML=`<div class="row"><b>Sleep log</b><span class="sp"></span><span class="dim" style="font-size:14px">${ks.length} night${ks.length>1?'s':''}</span></div>
+  <p class="dim" style="margin:4px 0 6px;font-size:14px">${av!=null?`7-day avg <b style="color:var(--ink)">${fmtH(av)}</b>`:''}${ub!=null?` · usual bedtime ~${fmtClock(ub)}`:''}</p>
+  <div class="sll">${ks.map(k=>{const d=S.days[k],q=d.sq!=null?(d.sq>=80?'Good':d.sq>=60?'Okay':'Bad'):'',dt=new Date(String(k).slice(0,10)+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+    return`<div class="slr"><b>${dt}${String(k).includes('~')?' (2nd)':''}</b><span class="q">${fmtH(d.sleep)}</span><span class="t">${d.bed?`🌙 ${tClock(d.bed)} → ☀ ${tClock(d.wake)}`:`☀ woke ${tClock(d.wake)}${d.nap?' · nap':''}`}</span><span class="dim t" style="text-align:right">${q}</span></div>`}).join('')}</div>`}
 function render(){checkLevel();if(view==='stats')rStats();if(view==='food'){rMeal();rCatch();rToday();rLog();rRecipes()}if(view==='train')rTrain();if(view==='me')rMe()}
 function tick(){
   if(view==='food'&&!document.querySelector('#mealCard #up, #mealCard [data-keep]'))rMeal();if(view==='stats'&&new Date().getSeconds()%30===0)rStats()}
