@@ -232,6 +232,7 @@ const DEF={prof:{h:72,w:137,age:18,goal:165,mode:'none'},start:null,days:{},weig
 let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 /* fix nights saved rounded to the half hour: use the real bed and wake times */
 try{Object.values(S.days).forEach(d=>{if(d&&d.bed&&d.wake&&d.sq!=null&&d.sleep!=null){const h=(d.wake-d.bed)/36e5;if(h>0&&h<20&&Math.abs(h-d.sleep)<=0.26)d.sleep=Math.round(h*100)/100}})}catch(e){}
+try{if(S.morning&&(!S.days[S.morning.k]||Date.now()-S.morning.wk>12*3600e3))S.morning=null}catch(e){}
 let PH;try{PH=JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){PH=[]}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -653,7 +654,7 @@ function rStats(){const b=bars(),body=['traps','chest','arms','forearms','thighs
   const oldW=[...S.weights].reverse().find(x=>daysAgo(x.d)>=7),wLbl=oldW?'weight this week':'weight since you started';
   $('week').innerHTML=`<div class="wk4"><div><b>${wr.wk}<small> of 4</small></b><span>workouts</span></div>${(()=>{const ck=curKey(),pastDays=k7.filter(k=>k!==ck).length,td=S.days[ck],pct=td?Math.min(100,Math.round(td.kcal/targets().kcal*100)):0;
     return !wr.cal&&!pastDays?`<div><b>${pct}<small>%</small></b><span>of today's food eaten</span></div>`:`<div><b>${wr.cal}<small> day${wr.cal===1?'':'s'}</small></b><span>you ate enough</span></div>`})()}
-  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?(lsK&&S.days[lsK].bed?`<span style="white-space:nowrap;display:block">${tClock(S.days[lsK].bed)} → ${tClock(S.days[lsK].wake)}</span>`:'last night')+(lsQ?lsQ:''):'sleep'}${nN>1?`${lsQ||!(lsK&&S.days[lsK].bed)?' · ':''}avg ${fmtH(wr.avgS)}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
+  <div><b>${ls!=null?fmtH(ls):'–'}</b><span>${ls!=null?(lsK&&S.days[lsK].bed?`<span style="white-space:nowrap;display:block">${S.days[lsK].bedEst?'~':''}${tClock(S.days[lsK].bed)} → ${tClock(S.days[lsK].wake)}</span>`:'last night')+(lsQ?lsQ:''):'sleep'}${nN>1?`${lsQ||!(lsK&&S.days[lsK].bed)?' · ':''}avg ${fmtH(wr.avgS)}`:''}</span></div><div><b>${wr.dw>=0?'+':''}${wr.dw.toFixed(1)}<small> lb</small></b><span>${wLbl}</span></div></div>`;
   /* rank up */
   const LV=S.levels||[],lv=LV[LV.length-1];$('levels').innerHTML=lv?`<div class="row"><b>LV ${lv.to+1} · ${RANKS[lv.to][1]}</b><span class="sp"></span><span class="dim" style="font-size:14px">${new Date(lv.d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'})}</span></div>`:'<div class="row"><span class="dim">Level-ups</span><span class="sp"></span><span>None yet. Keep showing up.</span></div>';
 }
@@ -671,7 +672,7 @@ function usualBed(excl){const b=Object.values(S.days).map(d=>d.bed).filter(x=>x&
 function minDiff(a,b){const d=Math.abs(a-b)%1440;return Math.min(d,1440-d)}
 function fmtClock(m){const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
 function fmtHM(ms){const m=Math.round(ms/6e4);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'}
-function sleepScore(bed,wake){const h=(wake-bed)/3600e3;let s=h<4?10:h<5?30:h<6?50:h<7?65:h<7.5?80:h<=9.5?100:h<=10.5?85:h<=12?65:50;const notes=[];
+function sleepScore(bed,wake){const h=(wake-bed)/3600e3;const P=[[0,0],[4,10],[5,30],[6,50],[7,72],[7.5,88],[8,100],[9.5,100],[10.5,85],[12,65],[14,50],[99,50]];let s=50;for(let i=1;i<P.length;i++)if(h<=P[i][0]){const a=P[i-1],c=P[i];s=a[1]+(c[1]-a[1])*(h-a[0])/(c[0]-a[0]);break}s=Math.round(s);const notes=[];
   if(h<7)notes.push(h<5?'Way too short. Expect low energy and weaker workouts today.':'A bit short. Try for 7.5 to 9 hours.');else if(h>10.5)notes.push('Very long. Oversleeping can leave you groggy.');else notes.push('Right amount of sleep.');
   const ub=usualBed(bed);if(ub!=null){const df=minDiff(clockMin(bed),ub);if(df>120){s-=20;notes.push(`Went to bed ${Math.round(df/60)}h off your usual ${fmtClock(ub)}. A steady bedtime makes sleep deeper.`)}else if(df>60){s-=10;notes.push(`About an hour off your usual bedtime (${fmtClock(ub)}).`)}else if(h>=7)notes.push(`Close to your usual bedtime (${fmtClock(ub)}).`)}
   const ms=Object.values(S.days).flatMap(d=>d.meals||[]).filter(m=>m.t&&m.t<=bed&&bed-m.t<6*3600e3);
@@ -684,6 +685,12 @@ let sleepAsk=false,wakeFix=false,wakeEn=null,wakeH=null;
 function rSleepCard(el){
   if(sleepAsk){const n=mealNeed(),bs=bedSnack(n.rk);el.innerHTML=`<div data-keep="1" class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">Before lights out</div><div class="big" style="font-size:26px;line-height:1.15">${Math.round(n.rk)} kcal short</div><div style="margin:4px 0 10px">Have a <b>${bs.n}</b> (${bs.k} kcal · ${bs.p} g protein). Food before bed helps you grow while you sleep.</div>
     <button class="pri" data-bedate="1" style="width:100%">Had it, lights out</button><div class="row" style="margin-top:8px"><button class="sm" data-sleepnow="1" style="flex:1">Lights out anyway</button><button class="sm" data-sleepcancel="1" style="flex:1">Not yet</button></div>`;return true}
+  if(S.morning&&S.days[S.morning.k]){const m=S.morning,d=S.days[m.k],sc=sleepScore(m.bed,m.wk),fixed=d.sq==null;
+    el.innerHTML=`<div data-keep="1" class="dim" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em">Good morning · saved ✓</div><div class="row" style="align-items:baseline"><span class="big" style="font-size:30px">${fmtH(d.sleep)}</span><span class="sp"></span><b style="font-size:20px;color:${sc.v==='Good'?'var(--ok)':sc.v==='Okay'?'var(--ink)':'var(--hl)'}">${fixed?'':sc.v+' sleep'}</b></div>
+    <div style="font-size:14px;margin:2px 0 8px">🌙 ${d.bedEst?"~":""}${tClock(d.bed)} → ☀ ${tClock(d.wake)}${fixed?'':' · '+sc.notes.join(' ')}</div>
+    ${wakeFix?`<div class="dim" style="margin:6px 0 4px">How many hours did you actually sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm ${h===wakeH?'pri':''}" data-wfh="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div>`:`<button class="sm" data-wfix="1" style="font-size:13px;min-height:30px;box-shadow:none;border-style:dashed">Not right? Fix it</button>`}
+    <div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===(d.energy||wakeEn)?'pri':''}" data-wen="${n}">${ELAB[n]}</button>`).join('')}</div>
+    <button class="pri" data-startday="1" style="width:100%;margin-top:8px">Start my day</button>`;return true}
   if(!S.sleepAt)return false;
   const dur=now()-S.sleepAt;
   if(dur<2.5*3600e3&&!wakeFix&&S.napAsk){el.innerHTML=`<div data-keep="1" class="big" style="font-size:26px">That was a ${fmtHM(dur)} nap</div><div class="dim" style="margin:4px 0 10px">Keep today going, or start a new day?</div><button class="pri" data-napkeep="1" style="width:100%">Keep today going</button><button class="sm" data-napnew="1" style="width:100%;margin-top:8px">It's a new day</button>`;return true}
@@ -694,10 +701,10 @@ function rSleepCard(el){
     <div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===wakeEn?'pri':''}" data-wen="${n}">${ELAB[n]}</button>`).join('')}</div>
     <button class="pri" data-startday="1" style="width:100%;margin-top:8px">Start my day</button>`;return true}
   el.innerHTML=`<div data-keep="1" class="dim">🌙 Lights out at ${new Date(S.sleepAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div><div class="big">Sleeping</div><div class="dim" style="margin-bottom:10px">Meal timer is paused. Tap when you wake up.</div><button class="pri" data-wakeup="1" style="width:100%">I'm up</button><button class="sm" data-sleepundo="1" style="font-size:13px;min-height:30px;margin-top:8px;box-shadow:none;border-style:dashed">Not asleep yet? Undo</button>`;return true}
-function goSleep(){S.sleepAt=now();sleepAsk=false;wakeFix=false;wakeEn=null;wakeH=null;S.wakeQ=null;S.napAsk=false;save()}
-function startDay(){const bed=S.sleepAt,wk=S.wakeQ||now(),sc=sleepScore(bed,wk);let nk=dkey(wk);if(S.days[nk]&&S.days[nk].wake&&S.days[nk].wake<bed){let i=2;while(S.days[nk+'~'+i])i++;nk=nk+'~'+i}const same=nk===S.cur,nd=D(nk);
+function goSleep(){if(S.wakeQ&&S.sleepAt&&!S.napAsk)startDay();S.morning=null;S.sleepAt=now();sleepAsk=false;wakeFix=false;wakeEn=null;wakeH=null;S.wakeQ=null;S.napAsk=false;save()}
+function startDay(keep){const bed=S.sleepAt,wk=S.wakeQ||now(),sc=sleepScore(bed,wk);let nk=dkey(wk);if(S.days[nk]&&S.days[nk].wake&&S.days[nk].wake<bed){let i=2;while(S.days[nk+'~'+i])i++;nk=nk+'~'+i}const same=nk===S.cur,nd=D(nk);
   nd.wake=wk;nd.base=nd.meals.filter(m=>m.k>=200).length;if(!same)nd.base=nd.meals.filter(m=>m.k>=200&&m.t&&m.t<bed).length;
-  nd.sleep=wakeH!=null?wakeH:Math.round(sc.h*100)/100;nd.bed=S.stale?null:bed;nd.sq=wakeH!=null?null:sc.s;if(wakeEn)nd.energy=wakeEn;S.cur=nk;S.sleepAt=null;S.wakeQ=null;S.napAsk=false;S.stale=false;wakeFix=false;wakeEn=null;wakeH=null;save()}
+  nd.sleep=wakeH!=null?wakeH:Math.round(sc.h*100)/100;nd.bed=S.stale?null:bed;nd.sq=wakeH!=null?null:sc.s;if(wakeEn)nd.energy=wakeEn;S.cur=nk;S.sleepAt=null;S.wakeQ=null;S.napAsk=false;S.stale=false;S.morning=keep?{k:nk,bed,wk}:null;wakeFix=false;wakeEn=null;wakeH=null;save()}
 function rMeal(){const k=curKey(),d=D(k),el=$('mealCard');if(rSleepCard(el))return;
   if(!d.wake){el.innerHTML=`<div class="dim" style="margin:0 0 4px">When did you wake up? (hours ago)</div><div class="cg" style="grid-template-columns:repeat(6,1fr)">${[[0,'Now'],[1,'1h'],[2,'2h'],[4,'4h'],[6,'6h'],[8,'8h+']].map(([h,l])=>`<button class="sm ${h===pendingAgo?'pri':''}" data-wa="${h}">${l}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How many hours did you sleep?</div><div class="cg" style="grid-template-columns:repeat(7,1fr)">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="sm ${h===pendingSleep?'pri':''}" data-sl="${h}">${h?h+(h===12?'h+':'h'):'None'}</button>`).join('')}</div><div class="dim" style="margin:6px 0 4px">How do you feel?</div><div class="cg" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(n=>`<button class="sm ${n===pendingEn?'pri':''}" data-we="${n}">${ELAB[n]}</button>`).join('')}</div><button class="pri" id="up" style="width:100%;margin-top:8px">I'm up</button>`;return}
   const i=Math.max(0,d.meals.filter(m=>m.k>=200).length-(d.base||0)),sl=slots(),pl=`<div class="dim" style="font-size:13px">Plan: ${PLANS[S.plan.st].n} · step ${S.plan.st+1} of 4</div>`;
@@ -741,13 +748,13 @@ $('v-food').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
   if(ds.sleepcancel){sleepAsk=false;rMeal();return}
   if(ds.bedate){const bs=bedSnack(mealNeed().rk),d=D(curKey());for(const it of bs.items){d.kcal+=it[1];d.p+=it[2]}d.meals.push({t:now(),n:bs.n,k:bs.k,p:bs.p,snack:true});sfx('food');goSleep();render();return}
   if(ds.sleepundo){S.sleepAt=null;S.wakeQ=null;save();render();return}
-  if(ds.wakeup){S.wakeQ=now();const du=now()-S.sleepAt;S.napAsk=du<2.5*3600e3;S.stale=du>16*3600e3;if(S.stale){wakeFix=true;wakeH=null}save();rMeal();return}
+  if(ds.wakeup){S.wakeQ=now();const du=now()-S.sleepAt;S.napAsk=du<2.5*3600e3;S.stale=du>16*3600e3;if(S.stale){wakeFix=true;wakeH=null}else if(!S.napAsk)startDay(true);save();render();return}
   if(ds.napkeep){const d=D(curKey());d.nap=(d.nap||0)+Math.round((S.wakeQ-S.sleepAt)/6e4);S.sleepAt=null;S.wakeQ=null;S.napAsk=false;save();render();return}
-  if(ds.napnew){S.napAsk=false;save();rMeal();return}
+  if(ds.napnew){S.napAsk=false;startDay(true);save();render();return}
   if(ds.wfix){wakeFix=true;rMeal();return}
-  if(ds.wfh!=null){wakeH=+ds.wfh;rMeal();return}
-  if(ds.wen){wakeEn=+ds.wen;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
-  if(ds.startday){startDay();sfx('tap');render();return}
+  if(ds.wfh!=null){wakeH=+ds.wfh;if(S.morning&&S.days[S.morning.k]){const d=S.days[S.morning.k];d.sleep=wakeH;d.sq=null;d.bed=d.wake-wakeH*3600e3;d.bedEst=1;save();render();return}rMeal();return}
+  if(ds.wen){wakeEn=+ds.wen;if(S.morning&&S.days[S.morning.k]){S.days[S.morning.k].energy=wakeEn;save()}b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
+  if(ds.startday){if(S.morning){S.morning=null;wakeFix=false;wakeEn=null;wakeH=null;save()}else startDay();sfx('tap');render();return}
   if(ds.we){pendingEn=+ds.we;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return}
   if(ds.another){rSuggest();return}
   if(ds.how!=null){showRecipe(+ds.how);return}
@@ -762,7 +769,7 @@ $('v-food').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
   if(ds.dup!=null){const x=D(curKey()).meals[+ds.dup];if(x){sfx('food');const d=D(curKey());d.kcal+=x.k;d.p+=x.p;d.meals.push({...x,t:now()});}save();render();return}
   if(ds.ramp){if(ds.ramp==='1'){S.plan={st:Math.min(3,S.plan.st+1),since:dkey(now())}}else S.plan.since=dkey(now());save();render();return}
   if(b.id==='newday'){d.wake=null;S.cur=null}
-  else if(b.id==='up'){const nk=dkey(now()),nd=D(nk),ago=pendingAgo;nd.wake=now()-ago*3600e3;nd.base=ago?0:nd.meals.filter(m=>m.k>=200).length;pendingAgo=0;if(pendingSleep!=null)nd.sleep=pendingSleep;if(pendingEn)nd.energy=pendingEn;S.cur=nk;pendingSleep=null;pendingEn=null;const mins=slots().map(x=>Math.round(x[0]*60-ago*60)).filter(x=>x>0);if(S.prof.sc!==false&&mins.length)setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Stats Wake')+'&input=text&text='+encodeURIComponent(mins.join(','))},300)}
+  else if(b.id==='up'){const nk=dkey(now()),nd=D(nk),ago=pendingAgo;nd.wake=now()-ago*3600e3;nd.base=ago?0:nd.meals.filter(m=>m.k>=200).length;pendingAgo=0;if(pendingSleep!=null){nd.sleep=pendingSleep;if(pendingSleep>0){nd.bed=nd.wake-pendingSleep*3600e3;nd.bedEst=1}}if(pendingEn)nd.energy=pendingEn;S.cur=nk;pendingSleep=null;pendingEn=null;const mins=slots().map(x=>Math.round(x[0]*60-ago*60)).filter(x=>x>0);if(S.prof.sc!==false&&mins.length)setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Stats Wake')+'&input=text&text='+encodeURIComponent(mins.join(','))},300)}
   else if(ds.water)d.water++;
   else if(ds.q){sfx('food');const[kc,p,sn]=ds.q.split(',').map(Number);d.kcal+=kc;d.p+=p;d.meals.push({t:now(),n:sn?'Snack':'Meal',k:kc,p,snack:!!sn})}
   else if(ds.del){const m=d.meals.splice(+ds.del,1)[0];d.kcal-=m.k;d.p-=m.p}
@@ -889,6 +896,7 @@ $('wipeNo').onclick=()=>{$('wipe2').hidden=true;$('wipe1').hidden=false};
 $('wipeYes').onclick=()=>{const keep={...S.prof},plan={st:S.plan.st,since:dkey(now())},ui=S.ui;S=structuredClone(DEF);S.prof=keep;S.plan=plan;S.ui=ui;S.start=dkey(now());S.weights=[{d:S.start,w:keep.w}];S.rankSeen=0;
   PH=[];try{localStorage.removeItem(PKEY)}catch(e){}save();$('wipe2').hidden=true;$('wipe1').hidden=false;$('lvl').hidden=true;sfx('tap');view='stats';document.querySelector('nav button[data-v=stats]').click()};
 $('themes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;S.prof.theme=b.dataset.th;applyTheme();sfx('tap');save();render()};
+$('v-me').addEventListener('click',e=>{const n=e.target.closest('[data-anew],[data-ansave],[data-ancancel]');if(n){const q=n.dataset;if(q.anew){addN={}}else if(q.ancancel){addN=null}else if(q.ansave){saveNight();return}rSleepLog();return}});
 $('v-me').addEventListener('click',e=>{const b=e.target.closest('[data-wdel],[data-mdel]');if(!b)return;if(b.dataset.wdel!=null)S.weights.splice(+b.dataset.wdel,1);else S.meas.splice(+b.dataset.mdel,1);save();render()});
 $('phs').onclick=e=>{const b=e.target.closest('[data-phd]');if(!b)return;PH.splice(+b.dataset.phd,1);try{localStorage.setItem(PKEY,JSON.stringify(PH))}catch(err){}render()};
 const alertBox=t=>{$('bInfo').textContent=t};
@@ -903,16 +911,23 @@ function showSec(tab,sec){const v=$('v-'+tab);v.querySelectorAll('.sec').forEach
 document.querySelectorAll('.subtabs').forEach(t=>{const tab=t.dataset.tab,first=t.querySelector('button').dataset.sec;showSec(tab,(S.ui&&S.ui['sec_'+tab])||first);
   t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');showSec(tab,b.dataset.sec);scrollTo(0,0)})});
 function tClock(ms){return ms?new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'–'}
-function rSleepLog(){const el=$('sleepLog');if(!el)return;const ks=Object.keys(S.days).filter(k=>S.days[k].sleep!=null).sort().reverse();
+let addN=null;
+function addNightForm(){const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const a=addN||{};
+  return`<div class="card" style="margin:0 0 10px;padding:12px;box-shadow:none" id="addNight"><b>Add a night</b><div class="grid2" style="margin-top:8px"><label>Woke up on<input type="date" id="anD" value="${a.d||k}" max="${k}"></label><label>Went to bed<input type="time" id="anB" value="${a.b||'02:00'}"></label><label>Woke up<input type="time" id="anW" value="${a.w||'08:30'}"></label><div></div></div><div class="row" style="margin-top:8px"><button class="pri" data-ansave="1" style="flex:1">Save night</button><button class="sm" data-ancancel="1" style="flex:1">Cancel</button></div></div>`}
+function saveNight(){const dv=$('anD').value,bv=$('anB').value,wv=$('anW').value;if(!dv||!bv||!wv)return;
+  const wake=new Date(dv+'T'+wv).getTime();let bed=new Date(dv+'T'+bv).getTime();if(bed>=wake)bed-=864e5;const h=(wake-bed)/36e5;if(h>20||h<=0)return;
+  let k=dv;const ex=S.days[k];const d=D(k);d.wake=wake;d.bed=bed;d.bedEst=0;d.sleep=Math.round(h*100)/100;d.sq=sleepScore(bed,wake).s;addN=null;save();rSleepLog()}
+function rSleepLog(){const el=$('sleepLog');if(!el)return;if(addN){el.innerHTML=addNightForm();return}const ks=Object.keys(S.days).filter(k=>S.days[k].wake||S.days[k].bed).sort().reverse();
   if(!ks.length){el.innerHTML='<b>Sleep log</b><p class="dim">Nothing yet. Tap 🌙 Lights out when you go to bed and I\'m up when you wake, and every night shows up here.</p>';return}
-  const k7=recentKeys(7).filter(k=>S.days[k].sleep!=null),av=k7.length?k7.reduce((a,k)=>a+S.days[k].sleep,0)/k7.length:null,ub=usualBed();
-  el.innerHTML=`<div class="row"><b>Sleep log</b><span class="sp"></span><span class="dim" style="font-size:14px">${ks.length} night${ks.length>1?'s':''}</span></div>
+  const k7=recentKeys(7).filter(k=>S.days[k]&&S.days[k].sleep!=null),av=k7.length?k7.reduce((a,k)=>a+S.days[k].sleep,0)/k7.length:null,ub=usualBed();
+  el.innerHTML=`<div class="row"><b>Sleep log</b><span class="sp"></span><span class="dim" style="font-size:14px">${ks.filter(k=>S.days[k].sleep!=null).length} nights</span><span class="sp"></span></div>
   <p class="dim" style="margin:4px 0 6px;font-size:14px">${av!=null?`7-day avg <b style="color:var(--ink)">${fmtH(av)}</b>`:''}${ub!=null?` · usual bedtime ~${fmtClock(ub)}`:''}</p>
   <div class="sll">${ks.map(k=>{const d=S.days[k],q=d.sq!=null?(d.sq>=80?'Good':d.sq>=60?'Okay':'Bad'):'',dt=new Date(String(k).slice(0,10)+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
-    return`<div class="slr"><b>${dt}${String(k).includes('~')?' (2nd)':''}</b><span class="q">${fmtH(d.sleep)}</span><span class="t">${d.bed?`🌙 ${tClock(d.bed)} → ☀ ${tClock(d.wake)}`:`☀ woke ${tClock(d.wake)}${d.nap?' · nap':''}`}</span><span class="dim t" style="text-align:right">${q}</span></div>`}).join('')}</div>`}
+    return`<div class="slr"><b>${dt}${String(k).includes('~')?' (2nd)':''}</b><span class="q">${d.sleep!=null?fmtH(d.sleep):'–'}</span><span class="t">${d.bed?`🌙 ${d.bedEst?'~':''}${tClock(d.bed)} → ☀ ${tClock(d.wake)}`:`☀ woke ${tClock(d.wake)}${d.sleep==null?' · sleep not logged':''}`}</span><span class="dim t" style="text-align:right">${q}</span></div>`}).join('')}</div>`}
 function render(){checkLevel();if(view==='stats')rStats();if(view==='food'){rMeal();rCatch();rToday();rLog();rRecipes()}if(view==='train')rTrain();if(view==='me')rMe()}
 function tick(){
   if(view==='food'&&!document.querySelector('#mealCard #up, #mealCard [data-keep]'))rMeal();if(view==='stats'&&new Date().getSeconds()%30===0)rStats()}
+try{let ch=0;Object.values(S.days).forEach(d=>{if(d&&d.bed&&d.wake&&d.sq!=null&&!d.bedEst){const n=sleepScore(d.bed,d.wake).s;if(n!==d.sq){d.sq=n;ch=1}}});if(ch)save()}catch(e){}
 setInterval(tick,1000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
